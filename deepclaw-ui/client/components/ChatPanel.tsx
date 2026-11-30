@@ -93,7 +93,7 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
     });
   }, []);
 
-  const { status, streamingText, isGenerating, agentActivity, recoveryNeeded, sendMessage, sendInterrupt } = useGateway({
+  const { status, errorDetail, streamingText, isGenerating, agentActivity, recoveryNeeded, sendMessage, sendInterrupt } = useGateway({
     sessionId,
     sessionKey,
     onMessage: handleNewMessage,
@@ -320,6 +320,7 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
       {/* Input area */}
       <InputBar
         status={status}
+        errorDetail={errorDetail}
         disabled={!sessionId}
         isGenerating={isGenerating}
         agentActivity={agentActivity}

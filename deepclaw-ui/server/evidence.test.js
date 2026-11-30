@@ -14,3 +14,12 @@ test('evidence API view excludes paper metadata and computes audit summary', () 
   assert.equal(result.summary.auditCounts.faithful, 1);
   assert.equal(result.summary.auditCounts.drifted, 1);
 });
+
+test('older records fall back to the cited report sentence', () => {
+  const result = normaliseEvidence({ items: [
+    { ev_id: 'EV-001', original_text: 'source', claim_text: '', report_sentence: 'Sentence citing it [EV-001].' },
+  ] });
+  assert.equal(result.items[0].claimText, 'Sentence citing it [EV-001].');
+  assert.equal(result.items[0].claimLocation, 'report.md');
+  assert.equal(result.summary.cited, 1);
+});

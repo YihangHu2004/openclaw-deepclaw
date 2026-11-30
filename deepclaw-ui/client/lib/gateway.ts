@@ -9,6 +9,14 @@ import { eventMatchesActiveSession } from './session';
 
 export type GatewayStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
+/** Actionable description of why the gateway refused or dropped the connection. */
+export interface GatewayErrorDetail {
+  code:    string;
+  message: string;
+  hint:    string;
+  detail?: string;
+}
+
 export interface ContentBlock {
   type:     'text' | 'thinking' | 'toolCall' | 'toolResult';
   text?:    string;
@@ -43,6 +51,7 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
   const [isGenerating, setIsGenerating]   = useState(false);
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
   const [recoveryNeeded, setRecoveryNeeded] = useState(false);
+  const [errorDetail, setErrorDetail]     = useState<GatewayErrorDetail | null>(null);
 
   const wsRef            = useRef<WebSocket | null>(null);
   const pendingSend = useRef(false);
@@ -87,9 +96,13 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
         if (msg.type === 'proxy') {
           if (msg.event === 'connected') {
             reconnectAttemptRef.current = 0;
+            setErrorDetail(null);
             setStatus('connected');
           }
-          else if (msg.event === 'disconnected' || msg.event === 'error') setStatus('error');
+          else if (msg.event === 'disconnected' || msg.event === 'error') {
+            if (msg.error) setErrorDetail(msg.error as GatewayErrorDetail);
+            setStatus('error');
+          }
           return;
         }
 
@@ -267,7 +280,7 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
     return true;
   }, []);
 
-  return { status, streamingText, isGenerating, agentActivity, recoveryNeeded, sendMessage, sendInterrupt };
+  return { status, errorDetail, streamingText, isGenerating, agentActivity, recoveryNeeded, sendMessage, sendInterrupt };
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

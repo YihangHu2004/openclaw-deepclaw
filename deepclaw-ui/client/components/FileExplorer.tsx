@@ -186,8 +186,8 @@ function Preview({ filePath }: { filePath: string | null }) {
     return (
       <iframe
         src={fileUrl(filePath)}
-        sandbox="allow-same-origin allow-scripts"
-        style={{ width: '100%', height: '100%', border: 'none' }}
+        sandbox=""
+        style={{ width: '100%', height: '100%', border: 'none', background: '#fff', colorScheme: 'light' }}
         title={fileName}
       />
     );

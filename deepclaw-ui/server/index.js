@@ -19,6 +19,7 @@ const cors      = require('cors');
 const multer    = require('multer');
 const { safePath, trustedOrigin } = require('./security');
 const { normaliseEvidence } = require('./evidence');
+const { describeGatewayError } = require('./gateway-errors');
 const { parseTrajectory, normaliseRuntime } = require('./runtime');
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -149,13 +150,15 @@ function isBlockedWorkspacePath(target) {
 
 // ─── Gateway session creation (for POST /api/sessions/create) ─────────────────
 
-function createSessionViaGateway() {
+// Opens a gateway socket and completes the signed connect handshake.
+// Resolves with the open socket; rejects with the gateway's own error message.
+function openAuthenticatedGateway(timeoutMs = 10000) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(GATEWAY_WS_URL);
     let connectSent = false, done = false;
 
     const fail = (err) => { if (!done) { done = true; clearTimeout(timer); ws.close(); reject(err); } };
-    const timer = setTimeout(() => fail(new Error('Timeout creating session')), 10000);
+    const timer = setTimeout(() => fail(new Error('Timeout connecting to gateway')), timeoutMs);
 
     function doConnect(nonce) {
       if (connectSent) return;
@@ -176,24 +179,41 @@ function createSessionViaGateway() {
       }}));
     }
 
-    ws.on('open', () => { setTimeout(() => { if (!connectSent) doConnect(''); }, 500); });
-    ws.on('message', (data) => {
+    const onMessage = (data) => {
       if (done) return;
       try {
         const msg = JSON.parse(data.toString());
         if (msg.type === 'event' && msg.event === 'connect.challenge' && !connectSent) { doConnect(msg.payload?.nonce || ''); return; }
-        if (msg.type === 'res' && msg.id === 'c' && msg.ok) {
-          ws.send(JSON.stringify({ type: 'req', id: 's', method: 'sessions.create', params: { agentId: 'scientist' } }));
-          return;
+        if (msg.type === 'res' && msg.id === 'c') {
+          if (!msg.ok) return fail(new Error(msg.error?.message || 'Gateway refused the connection'));
+          done = true; clearTimeout(timer);
+          ws.off('message', onMessage);
+          resolve(ws);
         }
+      } catch {}
+    };
+    ws.on('open', () => { setTimeout(() => { if (!connectSent) doConnect(''); }, 500); });
+    ws.on('message', onMessage);
+    ws.on('error', fail);
+    ws.on('close', () => { if (!done) fail(new Error('Connection closed')); });
+  });
+}
+
+async function createSessionViaGateway() {
+  const ws = await openAuthenticatedGateway();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { ws.close(); reject(new Error('Timeout creating session')); }, 10000);
+    ws.on('message', (data) => {
+      try {
+        const msg = JSON.parse(data.toString());
         if (msg.type === 'res' && msg.id === 's') {
-          done = true; clearTimeout(timer); ws.close();
+          clearTimeout(timer); ws.close();
           msg.ok ? resolve(msg.payload) : reject(new Error(msg.error?.message || 'Session creation failed'));
         }
       } catch {}
     });
-    ws.on('error', fail);
-    ws.on('close', () => { if (!done) fail(new Error('Connection closed')); });
+    ws.on('close', () => { clearTimeout(timer); reject(new Error('Connection closed')); });
+    ws.send(JSON.stringify({ type: 'req', id: 's', method: 'sessions.create', params: { agentId: 'scientist' } }));
   });
 }
 
@@ -215,13 +235,27 @@ app.param('slug', (req, res, next, slug) => {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(slug) || !safePath(WORKSPACE_ROOT, path.resolve(WORKSPACE_ROOT, slug))) return res.status(403).send('Invalid project path');
   next();
 });
+// Health: TCP reachability plus a real (cached) auth handshake, so the UI can
+// tell "gateway running" apart from "gateway running but refusing this device".
+let authProbe = { at: 0, result: null };
+async function probeGatewayAuth() {
+  if (authProbe.result && Date.now() - authProbe.at < 10000) return authProbe.result;
+  let result;
+  try { const ws = await openAuthenticatedGateway(4000); ws.close(); result = { ok: true, error: null }; }
+  catch (err) { result = { ok: false, error: describeGatewayError(err.message) }; }
+  authProbe = { at: Date.now(), result };
+  return result;
+}
+
 app.get('/api/health', (_req, res) => {
   const socket = net.createConnection(gw.port, '127.0.0.1');
   let finished = false;
-  const finish = available => {
+  const finish = async available => {
     if (finished) return;
     finished = true; socket.destroy();
-    res.json({ ui: true, gatewayAvailable: available });
+    if (!available) return res.json({ ui: true, gatewayAvailable: false, gatewayAuthOk: false, gatewayError: describeGatewayError('ECONNREFUSED') });
+    const auth = await probeGatewayAuth();
+    res.json({ ui: true, gatewayAvailable: true, gatewayAuthOk: auth.ok, gatewayError: auth.error });
   };
   socket.setTimeout(1200, () => finish(false));
   socket.once('connect', () => finish(true));
@@ -831,7 +865,7 @@ wss.on('connection', (clientWs) => {
         } else {
           console.error('[gateway] connect failed:', msg.error?.message);
           if (clientWs.readyState === WebSocket.OPEN)
-            clientWs.send(JSON.stringify({ type: 'proxy', event: 'error', message: msg.error?.message }));
+            clientWs.send(JSON.stringify({ type: 'proxy', event: 'error', message: msg.error?.message, error: describeGatewayError(msg.error?.message) }));
         }
       }
     } catch { /* non-JSON frame */ }
@@ -840,7 +874,7 @@ wss.on('connection', (clientWs) => {
   gwWs.on('error', err => {
     console.error('[gateway-ws]', err.message);
     if (clientWs.readyState === WebSocket.OPEN)
-      clientWs.send(JSON.stringify({ type: 'proxy', event: 'error', message: err.message }));
+      clientWs.send(JSON.stringify({ type: 'proxy', event: 'error', message: err.message, error: describeGatewayError(err.message) }));
   });
 
   gwWs.on('close', () => {

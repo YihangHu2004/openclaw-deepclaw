@@ -17,6 +17,14 @@ All notable changes to OpenClaw Scientist will be documented here.
 - Local UI documentation now consistently uses ports `19000` and `19001`.
 - The proxy server restarts an unexpectedly terminated Next.js child process and shuts down gracefully.
 
+### Fixed
+
+- HTML report previews render on a white page instead of invisible black-on-dark text.
+- The evidence panel falls back to `report_sentence` for older projects whose `claim_text` is empty.
+- Gateway pairing and auth failures are shown with the cause and the `openclaw devices approve` fix; the workbench health badge now checks the real handshake.
+- Missing spaces in workbench copy on narrow screens.
+- File-explorer HTML previews use the same fully sandboxed iframe as the work panel.
+
 ### Security
 
 - Upgraded Next.js and `eslint-config-next` to 16.4.6 to address published Next.js advisories.

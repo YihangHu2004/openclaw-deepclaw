@@ -279,7 +279,7 @@ function Preview({ slug, filePath }: { slug: string; filePath: string }) {
   if (ext === 'html') {
     return (
       <iframe src={projectFileUrl(slug, filePath)} sandbox=""
-              style={{ width: '100%', height: '100%', border: 'none' }} title={fileName}/>
+              style={{ width: '100%', height: '100%', border: 'none', background: '#fff', colorScheme: 'light' }} title={fileName}/>
     );
   }
 

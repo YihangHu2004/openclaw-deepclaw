@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef, KeyboardEvent } from 'react';
-import { GatewayStatus } from '@/lib/gateway';
+import { GatewayStatus, GatewayErrorDetail } from '@/lib/gateway';
 
 // ─── Status indicator ─────────────────────────────────────────────────────────
 function StatusIndicator({ status, isGenerating, agentActivity }: {
@@ -66,6 +66,7 @@ function StatusIndicator({ status, isGenerating, agentActivity }: {
 
 interface Props {
   status:        GatewayStatus;
+  errorDetail?:  GatewayErrorDetail | null;
   disabled?:     boolean;
   isGenerating?: boolean;
   agentActivity?: string | null;
@@ -73,7 +74,7 @@ interface Props {
   onInterrupt?:  () => void;
 }
 
-export default function InputBar({ status, disabled, isGenerating = false, agentActivity = null, onSend, onInterrupt }: Props) {
+export default function InputBar({ status, errorDetail = null, disabled, isGenerating = false, agentActivity = null, onSend, onInterrupt }: Props) {
   const [text, setText]       = useState('');
   const [focused, setFocused] = useState(false);
   const [sending, setSending] = useState(false);
@@ -108,6 +109,7 @@ export default function InputBar({ status, disabled, isGenerating = false, agent
     isGenerating               ? 'Agent is working…' :
     status === 'connected'     ? 'Message the research agent…' :
     status === 'connecting'    ? 'Connecting to gateway…' :
+    errorDetail                ? 'Chat unavailable — see the message above' :
     'Gateway disconnected';
 
   return (
@@ -121,6 +123,17 @@ export default function InputBar({ status, disabled, isGenerating = false, agent
       <div style={{ marginBottom: 7 }}>
         <StatusIndicator status={status} isGenerating={isGenerating} agentActivity={agentActivity} />
       </div>
+
+      {status !== 'connected' && errorDetail && (
+        <div role="alert" title={errorDetail.detail || undefined} style={{
+          marginBottom: 8, padding: '8px 10px', borderRadius: 8,
+          border: '1px solid rgba(245,158,11,0.35)', background: 'rgba(245,158,11,0.08)',
+          fontSize: 12, lineHeight: 1.5, color: 'var(--text-secondary, #cbd5d1)',
+        }}>
+          <strong style={{ color: 'var(--cm-amber)' }}>{errorDetail.message}</strong>
+          {errorDetail.hint && <div style={{ marginTop: 2 }}>{errorDetail.hint}</div>}
+        </div>
+      )}
 
       {/* Input row */}
       <div style={{
