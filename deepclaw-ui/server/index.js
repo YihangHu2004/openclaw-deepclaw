@@ -20,6 +20,8 @@ const multer    = require('multer');
 const { safePath, trustedOrigin } = require('./security');
 const { normaliseEvidence } = require('./evidence');
 const { describeGatewayError } = require('./gateway-errors');
+const { scientistWorkspace } = require('./openclaw-config');
+const { mapGatewaySessions, mapGatewayHistory, findSessionKey } = require('./gateway-sessions');
 const { parseTrajectory, normaliseRuntime } = require('./runtime');
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -103,7 +105,7 @@ const SESSIONS_DIR   = path.join(OPENCLAW_HOME, 'agents', 'main', 'sessions');
 const SESSIONS_META  = path.join(SESSIONS_DIR, 'sessions.json');
 
 // Resolve workspace directory.
-// Priority: env var → openclaw.json agents.list → directory scan → hardcoded fallback
+// Priority: env var → openclaw.json agents (entries or list) → directory scan → hardcoded fallback
 function resolveWorkspaceDir() {
   // 1. Explicit env override
   if (process.env.OPENCLAW_WORKSPACE) {
@@ -111,15 +113,13 @@ function resolveWorkspaceDir() {
       ? process.env.OPENCLAW_WORKSPACE
       : path.join(OPENCLAW_HOME, process.env.OPENCLAW_WORKSPACE);
   }
-  // 2. Read from openclaw.json → agents.list (most reliable)
+  // 2. Read from openclaw.json (most reliable)
   try {
     let raw = fs.readFileSync(path.join(OPENCLAW_HOME, 'openclaw.json'), 'utf-8');
     if (raw.charCodeAt(0) === 0xFEFF) raw = raw.slice(1);
-    const cfg     = JSON.parse(raw);
-    const agents  = cfg?.agents?.list || [];
-    // Prefer scientist agent; fall back to first agent that has a workspace field
-    const agent   = agents.find(a => a.id === 'scientist') || agents.find(a => a.workspace);
-    if (agent?.workspace) return agent.workspace;
+    // Handles both agents.list (≤2026.10) and agents.entries (2026.11+).
+    const workspace = scientistWorkspace(JSON.parse(raw));
+    if (workspace) return workspace;
   } catch {}
   // 3. Scan ~/.openclaw/ for workspace-*/state/projects/
   try {
@@ -199,24 +199,30 @@ function openAuthenticatedGateway(timeoutMs = 10000) {
   });
 }
 
-async function createSessionViaGateway() {
+// One request/response round trip over an authenticated gateway socket.
+async function gatewayRequest(method, params = {}, timeoutMs = 10000) {
   const ws = await openAuthenticatedGateway();
+  const id = `dc-${method}-${Date.now()}`;
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { ws.close(); reject(new Error('Timeout creating session')); }, 10000);
+    let settled = false;
+    const finish = (fn, value) => { if (settled) return; settled = true; clearTimeout(timer); ws.close(); fn(value); };
+    const timer = setTimeout(() => finish(reject, new Error(`Timeout waiting for ${method}`)), timeoutMs);
     ws.on('message', (data) => {
       try {
         const msg = JSON.parse(data.toString());
-        if (msg.type === 'res' && msg.id === 's') {
-          clearTimeout(timer); ws.close();
-          msg.ok ? resolve(msg.payload) : reject(new Error(msg.error?.message || 'Session creation failed'));
+        if (msg.type === 'res' && msg.id === id) {
+          msg.ok ? finish(resolve, msg.payload) : finish(reject, new Error(msg.error?.message || `${method} failed`));
         }
       } catch {}
     });
-    ws.on('close', () => { clearTimeout(timer); reject(new Error('Connection closed')); });
-    ws.send(JSON.stringify({ type: 'req', id: 's', method: 'sessions.create', params: { agentId: 'scientist' } }));
+    ws.on('close', () => finish(reject, new Error('Connection closed')));
+    ws.send(JSON.stringify({ type: 'req', id, method, params }));
   });
 }
 
+function createSessionViaGateway() {
+  return gatewayRequest('sessions.create', { agentId: 'scientist' });
+}
 
 // ─── Express ──────────────────────────────────────────────────────────────────
 
@@ -264,7 +270,7 @@ app.get('/api/health', (_req, res) => {
 
 // ─── REST: sessions list ──────────────────────────────────────────────────────
 
-app.get('/api/sessions', (req, res) => {
+app.get('/api/sessions', async (req, res) => {
   try {
     // Merge sessions.json from all agent directories
     const agentsDir = path.join(OPENCLAW_HOME, 'agents');
@@ -300,6 +306,11 @@ app.get('/api/sessions', (req, res) => {
         label:     s.origin?.label || s.sessionId?.slice(0, 8) || key.split(':').slice(-1)[0].slice(0, 12),
       }));
     list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    // OpenClaw 2026.11+ stores sessions in SQLite: ask the gateway instead.
+    if (list.length === 0) {
+      try { return res.json(mapGatewaySessions(await gatewayRequest('sessions.list', {}), agent)); }
+      catch { /* gateway unavailable: fall through with the (empty) file list */ }
+    }
     res.json(list);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -308,7 +319,7 @@ app.get('/api/sessions', (req, res) => {
 
 // ─── REST: session history ────────────────────────────────────────────────────
 
-app.get('/api/sessions/:id', (req, res) => {
+app.get('/api/sessions/:id', async (req, res) => {
   try {
     // Search across all agent session directories
     const agentsDir = path.join(OPENCLAW_HOME, 'agents');
@@ -324,8 +335,15 @@ app.get('/api/sessions/:id', (req, res) => {
       const legacy = path.join(SESSIONS_DIR, `${req.params.id}.jsonl`);
       if (fs.existsSync(legacy)) file = legacy;
     }
-    // New session: file doesn't exist yet (no messages exchanged) — return empty history
-    if (!file) return res.json({ sessionId: req.params.id, messages: [] });
+    // No transcript file: OpenClaw 2026.11+ keeps history in SQLite, so read it
+    // through the gateway. A brand-new session simply has no messages yet.
+    if (!file) {
+      try {
+        const key = findSessionKey(await gatewayRequest('sessions.list', {}), req.params.id);
+        if (key) return res.json({ sessionId: req.params.id, messages: mapGatewayHistory(await gatewayRequest('chat.history', { sessionKey: key })) });
+      } catch { /* gateway unavailable */ }
+      return res.json({ sessionId: req.params.id, messages: [] });
+    }
 
     const messages = [];
     for (const line of fs.readFileSync(file, 'utf-8').split('\n').filter(Boolean)) {

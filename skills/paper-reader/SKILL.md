@@ -1,3 +1,8 @@
+---
+name: paper-reader
+description: "Use when a specific paper (arXiv URL, ID, or title) needs close reading: structured analysis of methods, results, and limitations, with verbatim evidence recorded as EV records in evidence.json."
+---
+
 # Skill 3：paper-reader — 论文精读与结构化分析
 
 **触发**：用户给出 arXiv URL/ID/标题，或 Triage priority 层论文待精读。

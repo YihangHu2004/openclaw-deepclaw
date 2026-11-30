@@ -1,3 +1,8 @@
+---
+name: outreach
+description: "Use when the user wants to contact professors or labs (套磁, cold email, finding an advisor, RA or internship applications); drafts personalised outreach grounded in the professor's recent papers."
+---
+
 # Skill：outreach — 套磁流水线
 
 **触发关键词（强制触发，不可跳过）**：

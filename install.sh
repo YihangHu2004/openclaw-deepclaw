@@ -101,49 +101,57 @@ touch "${WORKSPACE_DEST}/state/projects/.gitkeep" 2>/dev/null || true
 touch "${WORKSPACE_DEST}/state/outreach/.gitkeep" 2>/dev/null || true
 touch "${WORKSPACE_DEST}/memory/.gitkeep"          2>/dev/null || true
 
-# 6. 注册 scientist agent 和 workspace-api 扩展到 openclaw.json
+# 6. 注册 scientist agent 到 openclaw.json
+#    OpenClaw ≤2026.10 使用 agents.list（数组）；2026.11 起改为 agents.entries（按 id 索引的对象）。
+#    已有配置沿用其现有格式；全新配置按已安装的 OpenClaw 版本选择格式。
+#    旧版 workspace-api 扩展不再注册：其 plugins.entries 写法不被 OpenClaw 配置校验接受，
+#    文件浏览功能已由 DeepClaw UI（deepclaw-ui/）提供。
 OPENCLAW_CONFIG="${OPENCLAW_DIR}/openclaw.json"
+OPENCLAW_VERSION="$(openclaw --version 2>/dev/null | grep -Eo '[0-9]{4}\.[0-9]+\.[0-9]+' | head -1)"
 if [ -f "${OPENCLAW_CONFIG}" ]; then
-  python - "${OPENCLAW_DIR}" "${WORKSPACE_DEST}" "${SCRIPT_DIR}/extensions/workspace-api" <<'PYEOF'
-import json, sys, os
-openclaw_dir  = sys.argv[1]
-workspace     = sys.argv[2]
-ext_source    = sys.argv[3]   # workspace-api 扩展的绝对路径
-config_path   = os.path.join(openclaw_dir, "openclaw.json")
+  python3 - "${OPENCLAW_CONFIG}" "${WORKSPACE_DEST}" "${OPENCLAW_VERSION}" <<'PYEOF'
+import json, sys
+config_path, workspace, version = sys.argv[1], sys.argv[2], sys.argv[3]
 
 with open(config_path) as f:
     cfg = json.load(f)
 
-# --- 注册 scientist agent ---
-agents = cfg.setdefault("agents", {}).setdefault("list", [])
-if not any(a.get("id") == "scientist" for a in agents):
-    agents.append({
-        "id": "scientist",
-        "model": "deepseek/deepseek-v4-pro",
-        "workspace": workspace
-    })
-    print("✅ scientist agent 已注册到 openclaw.json")
-else:
-    print("ℹ️  scientist agent 已存在，跳过注册")
+def uses_entries(agents, version):
+    if isinstance(agents.get("entries"), dict):
+        return True
+    if isinstance(agents.get("list"), list):
+        return False
+    try:
+        return tuple(int(x) for x in version.split(".")) >= (2026, 11, 0)
+    except ValueError:
+        return True  # 未知版本：按当前 OpenClaw 格式写入
 
-# --- 注册 workspace-api 扩展 ---
-plugins = cfg.setdefault("plugins", {}).setdefault("entries", {})
-if "workspace-api" not in plugins:
-    plugins["workspace-api"] = {
-        "enabled": True,
-        "source": ext_source
-    }
-    print(f"✅ workspace-api 扩展已注册 (source: {ext_source})")
+agent = {"model": "deepseek/deepseek-v4-pro", "workspace": workspace}
+agents = cfg.setdefault("agents", {})
+if uses_entries(agents, version):
+    entries = agents.setdefault("entries", {})
+    if "scientist" in entries:
+        print("ℹ️  scientist agent 已存在，跳过注册")
+    else:
+        entries["scientist"] = agent
+        print("✅ scientist agent 已注册到 openclaw.json (agents.entries)")
 else:
-    print("ℹ️  workspace-api 扩展已存在，跳过注册")
+    lst = agents.setdefault("list", [])
+    if any(a.get("id") == "scientist" for a in lst):
+        print("ℹ️  scientist agent 已存在，跳过注册")
+    else:
+        lst.append({"id": "scientist", **agent})
+        print("✅ scientist agent 已注册到 openclaw.json (agents.list)")
 
 with open(config_path, "w") as f:
     json.dump(cfg, f, indent=2, ensure_ascii=False)
 PYEOF
+  if command -v openclaw &>/dev/null; then
+    openclaw config validate || echo "⚠️  配置校验未通过：请运行 openclaw doctor --fix 后重试"
+  fi
 else
   echo "⚠️  未找到 ${OPENCLAW_CONFIG}，跳过自动注册"
-  echo "   请手动在 openclaw.json 的 agents.list 中添加 scientist agent"
-  echo "   并在 plugins.entries 中添加 workspace-api 扩展"
+  echo "   请先运行一次 openclaw onboard，然后重新运行本脚本"
 fi
 
 # 7. 安装 Python 依赖（可选）

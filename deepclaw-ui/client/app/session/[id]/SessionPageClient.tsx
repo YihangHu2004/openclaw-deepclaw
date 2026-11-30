@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import LobsterLogo from '@/components/LobsterLogo';
 import ChatPanel from '@/components/ChatPanel';
 import BladeCursor from '@/components/BladeCursor';
-import { getSessionLinkedProject } from '@/lib/api';
+import { fetchSessions, getSessionLinkedProject } from '@/lib/api';
 
 export default function SessionPageClient() {
   const params       = useParams<{ id: string }>();
@@ -20,8 +20,22 @@ export default function SessionPageClient() {
 
    
   useEffect(() => {
-    setSessionKey(sessionStorage.getItem(`sk-${sessionId}`));
+    let cancelled = false;
+    const stored = sessionStorage.getItem(`sk-${sessionId}`);
+    setSessionKey(stored);
     setInitialQ(sessionStorage.getItem(`draft-${sessionId}`) || searchParams.get('q') || '');
+    // Opened directly (not created in this tab): look the full session key up.
+    // OpenClaw 2026.11+ rejects a bare session id where a session key is expected.
+    if (!stored) {
+      fetchSessions().then(list => {
+        const match = list.find(s => s.id === sessionId || s.key === sessionId);
+        if (!cancelled && match?.key) {
+          sessionStorage.setItem(`sk-${sessionId}`, match.key);
+          setSessionKey(match.key);
+        }
+      }).catch(() => { /* keep the id fallback */ });
+    }
+    return () => { cancelled = true; };
   }, [sessionId, searchParams]);
 
   useEffect(() => {

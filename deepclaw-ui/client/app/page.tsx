@@ -437,19 +437,18 @@ export default function LandingPage() {
         <p className="dc-product-details-intro">Bring your question or papers into a local workspace powered by OpenClaw. Review the evidence and follow your research as it develops.</p>
         <div className="dc-product-capabilities">
           {[
-            { number: '01', title: 'Review the literature', description: 'Turn a question into a reading direction.', steps: ['Start with a question or PDF', 'Organize relevant papers', 'Examine methods and findings'], output: 'A focused paper collection' },
-            { number: '02', title: 'Inspect the evidence', description: 'Follow each claim back to its source.', steps: ['Open a recorded claim', 'Compare the source excerpt', 'Review its audit label'], output: 'Evidence you can inspect' },
-            { number: '03', title: 'Track the research', description: 'Keep the next step in sight.', steps: ['Check the current stage', 'Identify missing work', 'Review reports and activity'], output: 'A reviewable project record' },
-          ].map(({ number, title, description, steps, output }) => <button
+            { number: '01', title: 'Review the literature', description: 'Turn a question into a reading direction.', steps: ['Start with a question or PDF', 'Organize relevant papers', 'Examine methods and findings'], output: 'A focused paper collection', shot: '/showcase/01-start.webp', alt: 'DeepClaw workbench: start a research project from a question or PDFs' },
+            { number: '02', title: 'Inspect the evidence', description: 'Follow each claim back to its source.', steps: ['Open a recorded claim', 'Compare the source excerpt', 'Review its audit label'], output: 'Evidence you can inspect', shot: '/showcase/02-evidence.webp', alt: 'Evidence panel listing claims with Faithful audit labels' },
+            { number: '03', title: 'Track the research', description: 'Keep the next step in sight.', steps: ['Check the current stage', 'Identify missing work', 'Review reports and activity'], output: 'A reviewable project record', shot: '/showcase/03-activity.webp', alt: 'Activity panel showing the current pipeline stage and recorded agent actions' },
+          ].map(({ number, title, description, steps, output, shot, alt }) => <button
             type="button" className={`dc-feature-card ${activeFeature === number ? 'is-active' : ''}`}
             key={number} aria-expanded={activeFeature === number} aria-controls={`feature-${number}`}
             onClick={() => setActiveFeature(activeFeature === number ? null : number)}
           >
             <span className="dc-feature-meta"><span>{number} / WORKFLOW</span><span className="dc-feature-arrow" aria-hidden="true">↗</span></span>
-            <span className={`dc-feature-art dc-feature-art-${number}`} aria-hidden="true">
-              {number === '01' && <span className="dc-paper-stack">{[0, 1, 2].map(i => <span className="dc-paper" key={i}><span className="dc-paper-mark">⌑</span><i /><i /><i /><span className="dc-paper-tag">SOURCE / PDF</span></span>)}</span>}
-              {number === '02' && <span className="dc-evidence-art"><span className="dc-evidence-node">SOURCE<span className="dc-art-lines"><i /><i /><i /></span></span><span className="dc-evidence-link"><i /><span>↔</span><i /></span><span className="dc-evidence-node">CLAIM<span className="dc-art-lines"><i /><i /><i /></span></span></span>}
-              {number === '03' && <span className="dc-pipeline-art"><span className="dc-pipeline-line" />{['Scope', 'Review', 'Report'].map((label, i) => <span className="dc-pipeline-node" key={label}><span>{i === 0 ? '✓' : i === 1 ? '◉' : '○'}</span><small>{label}</small></span>)}</span>}
+            <span className={`dc-feature-art dc-feature-art-${number}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="dc-feature-shot" src={shot} alt={alt} loading="lazy" decoding="async" />
             </span>
             <span className="dc-feature-copy"><span className="dc-feature-title">{title}</span><span className="dc-feature-description">{description}</span></span>
             <span className="dc-feature-bottom">

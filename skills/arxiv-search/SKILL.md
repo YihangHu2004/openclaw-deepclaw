@@ -1,3 +1,8 @@
+---
+name: arxiv-search
+description: "Use when a research topic needs paper discovery on arXiv: deep search for a direction, tracking the latest work, or listing an author's recent papers. Not for full-text reading (paper-reader) or citation analysis (semantic-scholar)."
+---
+
 # Skill 1：arxiv-search — arXiv 深度搜索
 
 **触发**：用户给出研究主题需要找论文；跟踪某方向最新进展；查某作者近作。

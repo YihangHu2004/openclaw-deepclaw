@@ -1,3 +1,8 @@
+---
+name: literature-synthesis
+description: "Use when a project has five or more paper notes and needs a related-work review, comparison table, or research-gap list grounded in recorded evidence."
+---
+
 # Skill 4：literature-synthesis — 文献综述生成
 
 **触发**：项目中已积累 ≥ 5 篇论文笔记，需要相关工作综述 / 对比表 / Gap 列表。

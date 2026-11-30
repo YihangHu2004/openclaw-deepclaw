@@ -199,7 +199,7 @@ See [the screenshots above](#see-it-in-action).
 - Node.js 18 or newer;
 - macOS, Linux, or Windows.
 
-DeepClaw was developed against OpenClaw `2026.5.18`. Other versions may work, but are outside the current compatibility claim.
+DeepClaw is tested against OpenClaw `2026.5.18` and `2026.11.12`, the latest release at the time of writing. Both were checked end to end on isolated installs: installer, config validation, skill discovery, gateway handshake, session creation, streamed replies, and session history. OpenClaw 2026.11 moved agents from `agents.list` to `agents.entries` and moved session storage to SQLite. `install.sh` and the UI handle both layouts. If you upgrade OpenClaw on an existing install, run `openclaw doctor --fix` once.
 
 ### Install
 
@@ -303,9 +303,10 @@ It does not currently claim official OpenClaw endorsement, publication-ready out
 
 DeepClaw is built as a community OpenClaw extension: an agent workspace (`SCIENTIST.md`), skills, and a plugin manifest (`openclaw.plugin.json`). The path into the wider ecosystem:
 
-1. **Stand-alone skills on ClawHub.** The `claim-auditor` and evidence-ledger workflow are the most reusable parts. Each will be packaged as a ClawHub skill folder with a `SKILL.md` in the `research` category, checked with `clawhub skill publish --dry-run`, and published only after ClawHub's automated security checks pass.
-2. **Code plugin package.** Publishing the whole workspace as a ClawHub code plugin requires `openclaw.compat.pluginApi` and `openclaw.build.openclawVersion` in `package.json` and a clean `clawhub package validate` run. That comes after the skills.
-3. **Community lists.** Once a ClawHub release exists, DeepClaw will be submitted to the community awesome-OpenClaw lists under research tooling.
+1. **Native OpenClaw skills.** All 12 workflows in `skills/` carry `name`/`description` frontmatter, so OpenClaw discovers them as workspace skills (`openclaw skills list --agent scientist` shows all 12 as ready on 2026.11.12).
+2. **Skills on ClawHub.** `scripts/publish_clawhub.sh` publishes 11 research skills under a `deepclaw-` prefix in the `research` category. It excludes the outreach workflow. All 11 pass `clawhub skill publish --dry-run`. The skills reference DeepClaw's evidence scripts, so they are meant to run inside a DeepClaw workspace.
+3. **Community lists.** Once the ClawHub release exists, DeepClaw goes to [awesome-openclaw-skills](https://github.com/VoltAgent/awesome-openclaw-skills), which only accepts skills already published on ClawHub.
+4. **Code plugin package.** Publishing the whole workspace as a ClawHub code plugin requires `openclaw.compat.pluginApi` and `openclaw.build.openclawVersion` in `package.json` and a clean `clawhub package validate` run.
 
 See [ROADMAP.md](ROADMAP.md) for the release path.
 

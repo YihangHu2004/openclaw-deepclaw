@@ -179,9 +179,27 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
     }
 
     if (event === 'chat') {
-      if (payload?.state === 'delta' && payload?.deltaText) {
+      if (payload?.state === 'delta' && payload?.replace) {
+        // The gateway restarts the visible stream (e.g. after a retry).
+        setIsGenerating(true);
+        setStreamingText(String(payload.deltaText ?? ''));
+      } else if (payload?.state === 'delta' && payload?.deltaText) {
         setIsGenerating(true);
         setStreamingText(prev => prev + payload.deltaText);
+      } else if (payload?.state === 'error' || payload?.state === 'aborted') {
+        // A failed run never sends `final`; without this the UI stays "working".
+        const partial = streamingTextRef.current;
+        const reason = payload?.state === 'aborted' ? 'Run stopped.' : `Run failed: ${payload?.errorMessage || 'unknown error'}`;
+        streamRef.current = null;
+        setStreamingText('');
+        setIsGenerating(false);
+        setAgentActivity(null);
+        onMessage?.({
+          id:        `chat-${payload?.sessionKey}-${payload?.seq || Date.now()}-${payload?.state}`,
+          role:      'assistant',
+          content:   [{ type: 'text', text: partial ? `${partial}\n\n[${reason}]` : `⚠️ ${reason}` }],
+          timestamp: Date.now(),
+        });
       } else if (payload?.state === 'final' && payload?.message) {
         const m = payload.message;
         const chatMsg: ChatMessage = {

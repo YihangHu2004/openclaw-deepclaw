@@ -1,3 +1,8 @@
+---
+name: research-planner
+description: "Use after the literature review to turn research gaps (including contradicting evidence) into an executable research plan with questions, hypotheses, and experiment design."
+---
+
 # Skill 5：research-planner — 研究规划与实验设计
 
 **触发**：文献综述完成，需将 Gap 转化为可执行研究计划。

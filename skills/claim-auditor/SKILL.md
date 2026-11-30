@@ -1,3 +1,8 @@
+---
+name: claim-auditor
+description: "Use after report.md is written, or when citation accuracy must be checked: samples report claims and audits whether each one is faithful to its source excerpt, flagging claim drift."
+---
+
 # Skill 7：claim-auditor — 引用忠实度审计
 
 **触发**：report.md 生成后，或用户主动要求核查引用准确性。

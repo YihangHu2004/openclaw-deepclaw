@@ -1,4 +1,9 @@
-﻿# Skill 6：report-writer — 完整科研报告
+---
+name: report-writer
+description: "Use when the research plan is complete and a full research proposal or report is needed; writes report.md and a shareable report.html with every claim cited to EV records."
+---
+
+# Skill 6：report-writer — 完整科研报告
 
 **触发**：研究规划完成，需生成完整科研提案或报告。
 

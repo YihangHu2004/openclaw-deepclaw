@@ -1,3 +1,8 @@
+---
+name: science-slides
+description: "Use after report-writer when a Chinese academic-style proposal (开题报告) slide deck is needed; generates a PPTX with python-pptx."
+---
+
 # Skill 9：science-slides — 开题报告 PPT
 
 **触发**：需要生成中文学术风格开题报告 PPT，通常在 report-writer 之后使用。

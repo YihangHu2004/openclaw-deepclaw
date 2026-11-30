@@ -18,3 +18,7 @@ test('unknown errors keep the original message', () => {
   assert.equal(result.code, 'gateway_error');
   assert.equal(result.message, 'something odd');
 });
+
+test('missing device identity is treated as a pairing problem', () => {
+  assert.equal(describeGatewayError('device identity required').code, 'pairing_required');
+});

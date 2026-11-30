@@ -1,3 +1,8 @@
+---
+name: semantic-scholar
+description: "Use when finding highly cited papers in a field, following citation chains, listing an author's publications, or filling gaps that arXiv search lags on, via the Semantic Scholar MCP server or API."
+---
+
 # Skill 2：semantic-scholar — 引用网络分析
 
 **触发**：找领域高引论文；追踪引用链；查作者完整列表；补充 arXiv 滞后的文献。

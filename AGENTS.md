@@ -12,5 +12,6 @@
 > 启动时请务必优先读取并严格遵守 `SCIENTIST.md` 的所有协议，
 > 不得以本文件内容覆盖或稀释 SCIENTIST.md 中的任何规则。
 >
-> 注意：本工作区的 `skills/*/SKILL.md` 是**工作流规格文档**（可读取的 Markdown 文件），
-> 不是 OpenClaw 原生可调用 Skill 插件。调用方式为 exec/read，不是 skill invoke。
+> 注意：本工作区的 `skills/*/SKILL.md` 是**工作流规格文档**（可读取的 Markdown 文件）。
+> 它们带有 `name`/`description` frontmatter，OpenClaw 也会将其识别为工作区 Skill，
+> 但流水线内的调用方式仍以 SCIENTIST.md 规定的 exec/read 为准。

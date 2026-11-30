@@ -6,6 +6,9 @@ All notable changes to OpenClaw Scientist will be documented here.
 
 ### Added
 
+- Compatibility with OpenClaw 2026.11.12, alongside 2026.5.18: the installer and the UI read both `agents.list` and the new `agents.entries` config, and session list/history fall back to the gateway's `sessions.list` / `chat.history` RPCs when sessions live in SQLite.
+- OpenClaw skill frontmatter for all workflow skills (native discovery) and `scripts/publish_clawhub.sh` for publishing them to ClawHub.
+- Landing-page workflow cards show real workspace screenshots instead of illustrations.
 - README hero image, workspace screenshots, pilot hallucination-rate results, and a GitHub social preview image (`docs/assets/`).
 - English project overview, architecture diagrams, contribution guide, security policy, and public roadmap.
 - GitHub Actions verification for pipeline tests, proxy tests, and the production frontend build.
@@ -19,6 +22,10 @@ All notable changes to OpenClaw Scientist will be documented here.
 
 ### Fixed
 
+- Chat no longer stays on "working" when a run fails or is aborted: gateway `error`/`aborted` chat states end the run and show the reason. Stream `replace` deltas are honoured.
+- Opening an existing session directly now resolves its full session key, which OpenClaw 2026.11 requires for sending.
+- "device identity required" gateway errors now show the pairing fix.
+- `install.sh` no longer registers the legacy `workspace-api` extension with a `plugins.entries` shape that OpenClaw config validation rejects; it validates the config after registering the agent.
 - HTML report previews render on a white page instead of invisible black-on-dark text.
 - The evidence panel falls back to `report_sentence` for older projects whose `claim_text` is empty.
 - Gateway pairing and auth failures are shown with the cause and the `openclaw devices approve` fix; the workbench health badge now checks the real handshake.

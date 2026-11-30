@@ -1,3 +1,8 @@
+---
+name: paper-reviewer
+description: "Use after report-writer and claim-auditor when the report needs critical feedback: runs a simulated review panel with a devil's advocate and produces scored revision items."
+---
+
 # Skill 8：paper-reviewer — 双流同行评审
 
 **触发**：report.md 完成后，用户需要获得批判性反馈；或在 report-writer + claim-auditor 之后运行。

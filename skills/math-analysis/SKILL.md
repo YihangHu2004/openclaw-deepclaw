@@ -1,3 +1,8 @@
+---
+name: math-analysis
+description: "Companion skill for quantitative analysis and mathematical verification inside the research pipeline; use when results, formulas, or statistics need to be computed or checked with math tools."
+---
+
 # Skill：math-analysis — 定量分析与数学验证
 
 **类型**：Companion Skill（按需使用，LLM 自行判断何时调用）
