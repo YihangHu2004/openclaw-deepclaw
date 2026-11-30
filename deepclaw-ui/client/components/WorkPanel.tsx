@@ -167,7 +167,7 @@ function TreeNode({ slug, name, fullPath, isDir, level, selected, onFile }: Node
       setError('');
       let items: FileItem[];
       try { items = await fetchProjectFiles(slug, fullPath); }
-      catch { setError('读取失败，点击目录重试'); return; }
+      catch { setError('Could not load this folder. Select it to retry.'); return; }
       setChildren(items.sort((a, b) => {
         if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
         return a.name.localeCompare(b.name);
@@ -218,7 +218,7 @@ function TreeNode({ slug, name, fullPath, isDir, level, selected, onFile }: Node
           ))}
           {children.length === 0 && (
             <div style={{ paddingLeft: (level + 1) * 14 + 8, fontSize: 11, color: 'var(--text-muted)', padding: '4px 0 4px ' + ((level + 1) * 14 + 8) + 'px' }}>
-              (空)
+              (Empty)
             </div>
           )}
         </div>
@@ -240,13 +240,13 @@ function Preview({ slug, filePath }: { slug: string; filePath: string }) {
     if (binary) { setLoading(false); setContent('__binary__'); return; }
     setLoading(true);
     fetchProjectFileText(slug, filePath)
-      .then(setContent).catch(() => setContent('（读取失败）'))
+      .then(setContent).catch(() => setContent('Could not load this file.'))
       .finally(() => setLoading(false));
   }, [slug, filePath, binary]);
 
   if (loading) return (
     <div className="flex items-center justify-center h-full" style={{ color: 'var(--text-muted)', fontSize: 13 }}>
-      加载中…
+      Loading…
     </div>
   );
 
@@ -268,7 +268,7 @@ function Preview({ slug, filePath }: { slug: string; filePath: string }) {
             <div style={{ fontSize: 14 }}>{fileName}</div>
             <a href={projectFileUrl(slug, filePath)} download={fileName}
                style={{ color: 'var(--accent)', fontSize: 13, marginTop: 10, display: 'inline-block' }}>
-              下载文件
+              Download file
             </a>
           </div>
         )}
@@ -337,7 +337,7 @@ export default function WorkPanel({ slug, mode, htmlPreview, onFileOpen, onExpan
       if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
       return a.name.localeCompare(b.name);
     }));
-    } catch { setRootsError('无法读取文件，请重试。'); }
+    } catch { setRootsError('Could not load files. Try again.'); }
     finally { setLoading(false); }
   }, [slug]);
 
@@ -399,7 +399,7 @@ export default function WorkPanel({ slug, mode, htmlPreview, onFileOpen, onExpan
         <div className="flex-1 overflow-y-auto py-1 dc-scroll" style={{
           scrollbarWidth: 'thin',
         }}>
-          {rootsError ? <div role="alert" className="dc-error">{rootsError}<button onClick={loadRoots} className="dc-btn-ghost">重试</button></div> : rootsLoading ? (
+          {rootsError ? <div role="alert" className="dc-error">{rootsError}<button onClick={loadRoots} className="dc-btn-ghost">Retry</button></div> : rootsLoading ? (
             <div style={{ padding: '12px 16px', fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>Loading…</div>
           ) : roots.length === 0 ? (
             <div style={{ padding: '12px 16px', fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>Empty</div>
@@ -423,7 +423,7 @@ export default function WorkPanel({ slug, mode, htmlPreview, onFileOpen, onExpan
               <line x1="9" y1="16" x2="20" y2="16" stroke="var(--border-subtle)" strokeWidth="1"/>
               <line x1="9" y1="21" x2="17" y2="21" stroke="var(--border-subtle)" strokeWidth="1"/>
             </svg>
-            <div style={{ fontSize: 12 }}>点击左侧文件预览</div>
+            <div style={{ fontSize: 12 }}>Select a file to preview</div>
           </div>
         ) : (
           <>
@@ -433,7 +433,7 @@ export default function WorkPanel({ slug, mode, htmlPreview, onFileOpen, onExpan
               {/* Toggle tree (full mode) */}
               {mode === 'full' && (
                 <button onClick={() => setTreeVis(v => !v)} className="dc-btn-ghost" style={{ fontSize: 11 }}>
-                  {treeVisible ? '‹ 收起' : '› 文件树'}
+                  {treeVisible ? '‹ Hide files' : '› Show files'}
                 </button>
               )}
 
@@ -445,14 +445,14 @@ export default function WorkPanel({ slug, mode, htmlPreview, onFileOpen, onExpan
 
               <div className="flex items-center gap-1">
                 {mode === 'full' && (
-                  <button onClick={onCollapse} className="dc-btn-ghost" title="缩小" style={{ fontSize: 16, padding: '2px 6px' }}>⊡</button>
+                  <button onClick={onCollapse} className="dc-btn-ghost" title="Restore panel size" style={{ fontSize: 16, padding: '2px 6px' }}>⊡</button>
                 )}
                 {mode !== 'full' && (
-                  <button onClick={onExpand} className="dc-btn-ghost" title="最大化" style={{ fontSize: 16, padding: '2px 6px' }}>⊞</button>
+                  <button onClick={onExpand} className="dc-btn-ghost" title="Expand preview" style={{ fontSize: 16, padding: '2px 6px' }}>⊞</button>
                 )}
                 <button
                   onClick={htmlPreview ? handleCloseHtml : handleClose}
-                  className="dc-btn-ghost" title="关闭预览" style={{ fontSize: 14, padding: '2px 6px' }}
+                  className="dc-btn-ghost" title="Close preview" style={{ fontSize: 14, padding: '2px 6px' }}
                 >✕</button>
               </div>
             </div>

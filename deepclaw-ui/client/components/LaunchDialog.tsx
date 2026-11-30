@@ -46,9 +46,9 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
 
   const addFiles = (incoming: File[]) => {
     const pdfs = incoming.filter(f => f.name.toLowerCase().endsWith('.pdf'));
-    if (incoming.length !== pdfs.length) setError('仅支持 PDF 文件');
+    if (incoming.length !== pdfs.length) setError('Only PDF files are supported.');
     if (pdfs.some(f => f.size > 50 * 1024 * 1024) || pdfFiles.length + pdfs.length > 10) {
-      setError('最多添加 10 篇 PDF，每篇不超过 50 MB'); return;
+      setError('Attach up to 10 PDFs, each no larger than 50 MB.'); return;
     }
     if (!pdfs.length) return;
     setPdfFiles(prev => {
@@ -90,7 +90,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
   const handleLaunch = useCallback(async () => {
     if (inFlight.current) return;
     const q = question.trim();
-    if (!q && pdfFiles.length === 0) { setError('请输入研究问题或上传 PDF 论文'); return; }
+    if (!q && pdfFiles.length === 0) { setError('Enter a research question or attach a PDF.'); return; }
     inFlight.current = true;
     setCreating(true); setError('');
     try {
@@ -100,9 +100,9 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
         const fileLines = uploaded.map(f => `- ${f.name} → ${f.path}`).join('\n');
         initialMessage = [
           '[PDF-INPUT]',
-          `文件列表：`,
+          `Attached files:`,
           fileLines,
-          q ? `用户备注：${q}` : '',
+          q ? `Research focus: ${q}` : '',
         ].filter(Boolean).join('\n');
       }
       const { sessionId, sessionKey } = await createSession();
@@ -177,7 +177,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
 
         {/* Close */}
         {!inline && <button
-          aria-label="关闭研究窗口"
+          aria-label="Close new research dialog"
           disabled={creating}
           onClick={onClose}
           style={{
@@ -203,10 +203,10 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
             textTransform: 'uppercase',
             marginBottom: 8,
           }}>
-            新的研究，从一个问题开始
+            Start a research project
           </div>
           <div style={{ fontSize: 13, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', lineHeight: 1.5 }}>
-            描述问题或导入论文，确认研究方向和运行模式后开始。
+            Describe your question or attach papers. The agent will help you define the scope and choose a workflow before proceeding.
           </div>
         </div>
 
@@ -218,7 +218,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
             letterSpacing: '0.14em', textTransform: 'uppercase',
             color: 'var(--text-muted)',
           }}>
-            上传 PDF 论文（可选，支持多篇）
+            Source papers (optional)
           </label>
           <input
             ref={fileInputRef}
@@ -261,11 +261,11 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
               onMouseEnter={e => { if (!creating) e.currentTarget.style.background = 'rgba(52,211,153,0.12)'; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'rgba(52,211,153,0.06)'; }}
             >
-              + 选择 PDF
+              + Add PDFs
             </button>
             {pdfFiles.length === 0 && (
               <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
-                {dragOver ? '松开以添加 PDF' : '拖入 PDF 或点击选择'}
+                {dragOver ? 'Drop to attach PDFs' : 'Drop PDFs here or select files'}
               </span>
             )}
             {pdfFiles.map(f => (
@@ -288,7 +288,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
                    type="button"
                    onClick={() => removePdf(f.name)}
                    disabled={creating}
-                   aria-label={`移除 ${f.name}`}
+                   aria-label={`Remove ${f.name}`}
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer',
                     color: 'var(--text-muted)', fontSize: 13, lineHeight: 1,
@@ -313,7 +313,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
             letterSpacing: '0.14em', textTransform: 'uppercase',
             color: 'var(--text-muted)',
           }}>
-            研究问题（可选，有 PDF 时可留空）
+            Research question (optional when papers are attached)
           </label>
           <textarea
             ref={textareaRef}
@@ -322,7 +322,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
             value={question}
             onChange={e => setQuestion(e.target.value)}
             onKeyDown={e => { if (!e.nativeEvent.isComposing && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleLaunch(); } }}
-            placeholder={pdfFiles.length > 0 ? '可补充方向要求，也可直接留空让 AI 自行分析…' : '描述你的研究主题、假设或核心问题…'}
+            placeholder={pdfFiles.length > 0 ? 'Add a focus or leave blank to explore the attached papers.' : 'What would you like to investigate? Include your topic, hypothesis, or constraints.'}
             rows={4}
             style={{
               ...INPUT_STYLE,
@@ -334,7 +334,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
             onBlur={e => blurStyle(e.currentTarget)}
           />
           <div style={{ marginTop: 6, fontSize: 12, fontFamily: 'var(--font-ui)', color: 'var(--text-muted)' }}>
-            Ctrl+Enter 发送
+            ⌘ / Ctrl + Enter to continue
           </div>
         </div>
 
@@ -366,7 +366,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
             onMouseEnter={e => { if (!creating) { e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'; } }}
             onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
           >
-            取消
+            Cancel
           </button>}
           <button
             onClick={handleLaunch}
@@ -382,7 +382,7 @@ export default function LaunchDialog({ open, onClose, inline = false }: Props) {
               boxShadow: canLaunch ? '0 0 24px rgba(52,211,153,0.12)' : 'none',
             }}
           >
-            {creating ? '正在处理…' : '开始研究 →'}
+            {creating ? 'Preparing…' : 'Continue →'}
           </button>
         </div>
       </div>

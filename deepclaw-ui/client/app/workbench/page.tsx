@@ -14,7 +14,7 @@ export default function LandingPage() {
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try { setProjects(await fetchProjects()); }
-    catch { setError('项目暂时无法加载，已有内容不会丢失。'); }
+    catch { setError('Projects could not be loaded. Your files have not been changed.'); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -38,35 +38,35 @@ export default function LandingPage() {
       <Link href="/" className="dc-home-brand"><LobsterLogo size={30} /><span>DeepClaw</span></Link>
       <div className="dc-home-tools">
         <span role="status" className={`dc-health dc-health-${health}`}>
-          <span aria-hidden="true">●</span> {{ checking: '检查服务中', available: '网关服务可达', offline: '网关未启动', error: '服务检查失败' }[health]}
+          <span aria-hidden="true">●</span> {{ checking: 'Checking gateway', available: 'Gateway reachable', offline: 'Gateway offline', error: 'Health check failed' }[health]}
         </span>
-        <Link href="/projects" className="dc-btn-ghost">项目库 →</Link>
+        <Link href="/projects" className="dc-btn-ghost">Projects →</Link>
       </div>
     </header>
     <main className="dc-home-main">
       <div className="dc-home-intro">
-        <p className="dc-home-eyebrow">你的科研工作台</p>
-        <h1>让问题有来路，<br />让研究有进展。</h1>
-        <p>从文献到证据，从研究计划到报告。<br className="dc-desktop-break" />在同一处整理思路，接续每一步工作。</p>
+        <p className="dc-home-eyebrow">RESEARCH WORKSPACE</p>
+        <h1>Research with context.<br />Review with evidence.</h1>
+        <p>Search literature, organize evidence, and develop your report.<br className="dc-desktop-break" />Keep source material, decisions, and progress in one place.</p>
       </div>
-      <section className="dc-home-launch" aria-label="开始研究">
+      <section className="dc-home-launch" aria-label="Start research">
         <LaunchDialog open inline onClose={() => {}} />
-        {health === 'offline' && <p className="dc-home-notice" role="status">前端已就绪。开始对话前，请启动 OpenClaw 网关。</p>}
+        {health === 'offline' && <p className="dc-home-notice" role="status">Start the OpenClaw gateway to begin a conversation.</p>}
       </section>
       <section className="dc-home-recent" aria-labelledby="recent-heading">
-        <div className="dc-section-heading"><h2 id="recent-heading">接着上次的研究</h2><Link href="/projects">全部项目 →</Link></div>
-        {loading ? <p role="status" className="dc-home-empty">正在读取项目…</p>
-          : error ? <div role="alert" className="dc-error">{error} <button onClick={load} className="dc-btn-ghost">重试</button></div>
-          : recent.length === 0 ? <div className="dc-home-empty">还没有研究项目。先写下一个问题，或添加一篇论文。</div>
+        <div className="dc-section-heading"><h2 id="recent-heading">Recent projects</h2><Link href="/projects">View all →</Link></div>
+        {loading ? <p role="status" className="dc-home-empty">Loading projects…</p>
+          : error ? <div role="alert" className="dc-error">{error} <button onClick={load} className="dc-btn-ghost">Retry</button></div>
+          : recent.length === 0 ? <div className="dc-home-empty">No projects yet. Start with a question or attach a paper above.</div>
           : <ul className="dc-recent-list">{recent.map(project => <li key={project.slug}>
               <Link href={`/project/${encodeURIComponent(project.slug)}`}>
                 <div><h3>{project.topic || project.title || project.slug}</h3><span>{project.slug}</span></div>
-                <div className="dc-recent-meta"><span>{project.status === 'unknown' ? '阶段待确认' : project.status}</span><time>{project.updatedAt ? new Date(project.updatedAt).toLocaleDateString('zh-CN') : '暂无更新时间'}</time></div>
-                <span className="dc-recent-arrow" aria-label="继续">↗</span>
+                <div className="dc-recent-meta"><span>{project.status === 'unknown' ? 'Stage not recorded' : project.status}</span><time>{project.updatedAt ? new Date(project.updatedAt).toLocaleDateString('en-US') : 'No activity recorded'}</time></div>
+                <span className="dc-recent-arrow" aria-label="Continue">↗</span>
               </Link>
             </li>)}</ul>}
       </section>
     </main>
-    <footer className="dc-home-footer">DeepClaw <span>基于 OpenClaw · 本地工作空间</span></footer>
+    <footer className="dc-home-footer">DeepClaw <span>Powered by OpenClaw · Local workspace</span></footer>
   </div>;
 }

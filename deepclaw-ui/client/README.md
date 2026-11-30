@@ -1,6 +1,6 @@
 # DeepClaw UI — Client
 
-Next.js 15 frontend for DeepClaw. Do not start this directly.
+Next.js 16 frontend for DeepClaw. The local proxy normally starts it automatically.
 
 The proxy server (`server/index.js`) spawns this process automatically. See the [root README](../README.md) for setup instructions.
 

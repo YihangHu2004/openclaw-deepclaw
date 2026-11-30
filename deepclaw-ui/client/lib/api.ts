@@ -11,6 +11,17 @@ export interface ProjectMeta {
   tags:       string[];
   sessionKey: string | null;
   updatedAt:  number;
+  pipeline: {
+    currentStage: number;
+    mode: string | null;
+    gates: Array<{
+      key: string;
+      stage: number;
+      passed: boolean;
+      blockers: string[];
+      timestamp: string | null;
+    }>;
+  } | null;
 }
 
 export interface SessionMeta {
@@ -40,6 +51,49 @@ export interface FileItem {
   isDirectory: boolean;
 }
 
+export interface EvidenceRecord {
+  evId: string;
+  paperId: string;
+  originalText: string;
+  claimText: string;
+  claimLocation: string;
+  sourceType: string;
+  confidence: string;
+  auditResult: 'faithful' | 'fixed' | 'drifted' | 'unsupported' | null;
+  verified: boolean;
+  stageAdded: number | null;
+}
+
+export interface EvidenceData {
+  summary: {
+    total: number;
+    audited: number;
+    verified: number;
+    cited: number;
+    auditCounts: Record<'faithful' | 'fixed' | 'drifted' | 'unsupported', number>;
+  };
+  items: EvidenceRecord[];
+}
+
+export interface RuntimeEvent {
+  timestamp: string | null;
+  phase: string;
+  step: number | null;
+  action: string;
+  observation: string;
+  reflection: string;
+}
+
+export interface RuntimeData {
+  currentStage: number;
+  mode: string | null;
+  lastUpdated: string | null;
+  pendingAction: unknown;
+  checkpoint: unknown;
+  failedStages: number[];
+  trajectory: RuntimeEvent[];
+}
+
 // ─── Projects ─────────────────────────────────────────────────────────────────
 
 export async function fetchProjects(): Promise<ProjectMeta[]> {
@@ -51,6 +105,18 @@ export async function fetchProjects(): Promise<ProjectMeta[]> {
 export async function fetchProjectMeta(slug: string): Promise<ProjectMeta> {
   const res = await fetch(`${BASE}/api/projects/${encodeURIComponent(slug)}`);
   if (!res.ok) throw new Error(`project: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchProjectEvidence(slug: string): Promise<EvidenceData> {
+  const res = await fetch(`${BASE}/api/projects/${encodeURIComponent(slug)}/evidence`);
+  if (!res.ok) throw new Error(`evidence: ${res.status}`);
+  return res.json();
+}
+
+export async function fetchProjectRuntime(slug: string): Promise<RuntimeData> {
+  const res = await fetch(`${BASE}/api/projects/${encodeURIComponent(slug)}/runtime`);
+  if (!res.ok) throw new Error(`runtime: ${res.status}`);
   return res.json();
 }
 
@@ -92,7 +158,7 @@ export async function createSession(): Promise<{ sessionId: string; sessionKey: 
 
 export async function getSessionLinkedProject(sessionId: string): Promise<string | null> {
   const res = await fetch(`${BASE}/api/sessions/${encodeURIComponent(sessionId)}/linked-project`);
-  if (!res.ok) throw new Error('无法读取会话关联，请稍后重试');
+  if (!res.ok) throw new Error('Could not load the linked project. Try again.');
   const data = await res.json();
   return data?.slug ?? null;
 }
@@ -143,9 +209,9 @@ export async function uploadPdfs(files: File[]): Promise<UploadedPdf[]> {
   const text = await res.text();
   let data: Record<string, unknown>;
   try { data = JSON.parse(text); } catch {
-    throw new Error(`PDF 上传失败（服务器返回 ${res.status}）`);
+    throw new Error(`PDF upload failed (HTTP ${res.status})`);
   }
-  if (!res.ok) throw new Error((data.error as string) || 'PDF 上传失败');
+  if (!res.ok) throw new Error((data.error as string) || 'PDF upload failed');
   return (data.files as UploadedPdf[]);
 }
 

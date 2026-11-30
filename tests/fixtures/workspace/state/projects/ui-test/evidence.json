@@ -1,0 +1,1 @@
+{"items":[{"ev_id":"EV-001","paper_id":"synthetic-test","original_text":"测试原文：仅在给定测试条件下有效。","claim_text":"测试结论：在所有条件下有效。","audit_result":"drifted","claim_location":"report.md 测试位置"}]}

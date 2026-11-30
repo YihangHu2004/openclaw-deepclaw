@@ -1,0 +1,1 @@
+{"current_stage":3,"mode":"INTERACTIVE","stage_status":{"3":"failed"},"gate_results":{"after_3":{"passed":false,"blockers":["测试阻塞：需要补充全文证据"]}},"pending_action":{"reason":"补充全文"},"interactive_checkpoint":{"stage":3,"action":"review"}}

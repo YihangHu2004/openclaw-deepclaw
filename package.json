@@ -1,7 +1,8 @@
 {
-  "name": "@your-github/openclaw-scientist",
+  "name": "openclaw-deepclaw",
   "version": "0.1.0",
-  "description": "OpenClaw Scientist Agent — 深度科研文献搜索、证据链追踪与开题 PPT 生成",
+  "private": true,
+  "description": "An evidence-driven research workspace and scientist agent for OpenClaw",
   "keywords": [
     "openclaw",
     "research",
@@ -10,9 +11,11 @@
     "arxiv"
   ],
   "license": "MIT",
-  "bin": {
-    "openclaw-scientist": "./cli.js"
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YihangHu2004/openclaw-deepclaw.git"
   },
+  "homepage": "https://github.com/YihangHu2004/openclaw-deepclaw#readme",
   "files": [
     "SCIENTIST.md",
     "SOUL.md",
@@ -20,20 +23,23 @@
     "TOOLS.md",
     "HEARTBEAT.md",
     "USER_CONFIG.example.md",
-    "MEMORY.template.md",
     "skills/",
+    "pipelines/",
+    "scripts/",
+    "extensions/",
+    "deepclaw-ui/",
     "state/.gitkeep",
     "memory/.gitkeep",
     "install.sh",
-    "cli.js",
     "openclaw.plugin.json"
   ],
   "scripts": {
-    "postinstall": "node cli.js --auto-register"
+    "test": "python3 -m unittest discover -s tests && npm test --prefix deepclaw-ui",
+    "build:ui": "npm run build --prefix deepclaw-ui/client"
   },
   "openclaw": {
     "install": {
-      "npmSpec": "@your-github/openclaw-scientist",
+      "npmSpec": "git+https://github.com/YihangHu2004/openclaw-deepclaw.git",
       "minHostVersion": ">=2026.1.0"
     },
     "release": {

@@ -35,6 +35,8 @@ openclaw.json
 # ═══ Node.js════════════════════════════════
 node_modules/
 package-lock.json
+!deepclaw-ui/server/package-lock.json
+!deepclaw-ui/client/package-lock.json
 
 # ═══ Python / 系统════════════════════════════
 __pycache__/

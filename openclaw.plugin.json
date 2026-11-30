@@ -1,9 +1,9 @@
 {
   "id": "scientist",
-  "name": "OpenClaw Scientist",
+  "name": "DeepClaw Research Workspace",
   "version": "0.1.0",
-  "description": "深度科研 Agent：文献漏斗 + 证据链 + 双模式流水线 + 开题 PPT",
-  "author": "your-github-username",
+  "description": "Evidence-driven literature review, research planning, claim auditing, and report generation for OpenClaw",
+  "author": "YihangHu2004",
   "license": "MIT",
   "agent": {
     "id": "scientist",

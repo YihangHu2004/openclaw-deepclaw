@@ -2,7 +2,7 @@
 
 ## Local workbench update
 
-Run `powershell -ExecutionPolicy Bypass -File .\start-local.ps1` to start the current local setup at **http://127.0.0.1:1900**. The internal Next.js port is 1901. Both listeners bind to loopback. The server's generic fallback remains 19000, with its internal port always `DEEPCLAW_UI_PORT + 1` unless overridden.
+Run `powershell -ExecutionPolicy Bypass -File .\start-local.ps1` to start the current local setup at **http://127.0.0.1:19000**. The internal Next.js port is 19001. Both listeners bind to loopback; the internal port is always `DEEPCLAW_UI_PORT + 1` unless overridden.
 
 API and WebSocket connections use the page's origin; the old `NEXT_PUBLIC_SERVER_URL` setting is no longer needed. The homepage reports TCP reachability of the gateway, not authentication or model readiness. Run the existing gateway separately when you want to chat.
 
@@ -50,8 +50,8 @@ The install script installs dependencies, builds the frontend, and starts the se
 
 1. Starts an Express server on port 19000.
 2. Checks whether a production build exists (`client/.next/BUILD_ID`).
-   - Build found → spawns `next start` on port 20000 (fast, production mode).
-   - No build → spawns `next dev` on port 20000 (hot reload, slower startup).
+   - Build found → spawns `next start` on port 19001 by default (fast, production mode).
+   - No build → spawns `next dev` on port 19001 by default (hot reload, slower startup).
 3. Proxies all HTTP requests (except `/api/*`) to the Next.js process.
 4. Handles `/api/*` routes directly (sessions, projects, workspace files).
 5. Tunnels `/ws/gateway` WebSocket connections to the OpenClaw gateway, adding authentication server-side.

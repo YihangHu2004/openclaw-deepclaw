@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: |
+            deepclaw-ui/server/package-lock.json
+            deepclaw-ui/client/package-lock.json
+      - name: Install UI dependencies
+        run: |
+          npm ci --prefix deepclaw-ui/server
+          npm ci --prefix deepclaw-ui/client
+      - name: Run pipeline tests
+        run: python3 -m unittest discover -s tests
+      - name: Run proxy tests
+        run: npm test --prefix deepclaw-ui
+      - name: Build frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build --prefix deepclaw-ui/client

@@ -18,6 +18,8 @@ const WebSocket = require('ws');
 const cors      = require('cors');
 const multer    = require('multer');
 const { safePath, trustedOrigin } = require('./security');
+const { normaliseEvidence } = require('./evidence');
+const { parseTrajectory, normaliseRuntime } = require('./runtime');
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -407,7 +409,8 @@ app.get('/api/workspace/file', async (req, res) => {
 async function readProjectMeta(slug) {
   const projDir = path.join(WORKSPACE_ROOT, slug);
   const proj = { slug, title: slug.replace(/-/g, ' '), status: 'unknown',
-                 createdAt: null, topic: '', tags: [], sessionKey: null, updatedAt: 0 };
+                 createdAt: null, topic: '', tags: [], sessionKey: null, updatedAt: 0,
+                 pipeline: null };
   try {
     const md = await fs.promises.readFile(path.join(projDir, 'project.md'), 'utf-8');
     const m1 = md.match(/\*\*状态\*\*[:：]\s*(.+)/);        if (m1) proj.status = m1[1].trim();
@@ -423,6 +426,21 @@ async function readProjectMeta(slug) {
   try {
     const raw = await fs.promises.readFile(path.join(projDir, '.session'), 'utf-8');
     proj.sessionKey = raw.trim() || null;
+  } catch {}
+  try {
+    const state = JSON.parse(await fs.promises.readFile(path.join(projDir, 'pipeline_state.json'), 'utf-8'));
+    const gates = Object.entries(state.gate_results || {}).map(([key, value]) => ({
+      key,
+      stage: Number(value?.stage || key.replace(/^after_/, '')),
+      passed: value?.passed === true,
+      blockers: Array.isArray(value?.blockers) ? value.blockers.slice(0, 3) : [],
+      timestamp: value?.timestamp || null,
+    })).sort((a, b) => b.stage - a.stage);
+    proj.pipeline = {
+      currentStage: Number(state.current_stage || 1),
+      mode: state.mode || null,
+      gates,
+    };
   } catch {}
   try { proj.updatedAt = (await fs.promises.stat(projDir)).mtimeMs; } catch {}
   return proj;
@@ -465,6 +483,43 @@ app.get('/api/projects/:slug', async (req, res) => {
     if (!fs.existsSync(dir)) return res.status(404).json({ error: 'Not found' });
     res.json(await readProjectMeta(req.params.slug));
   } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.get('/api/projects/:slug/evidence', async (req, res) => {
+  try {
+    const dir = path.resolve(WORKSPACE_ROOT, req.params.slug);
+    if (!safePath(WORKSPACE_ROOT, dir)) return res.status(403).send('Forbidden');
+    const evidencePath = path.join(dir, 'evidence.json');
+    if (!fs.existsSync(dir)) return res.status(404).json({ error: 'Project not found' });
+    if (!safePath(dir, evidencePath)) return res.status(403).send('Forbidden');
+    if (!fs.existsSync(evidencePath)) return res.json(normaliseEvidence({ items: [] }));
+    const raw = JSON.parse(await fs.promises.readFile(evidencePath, 'utf-8'));
+    res.json(normaliseEvidence(raw));
+  } catch (err) {
+    res.status(500).json({ error: 'Could not read evidence records.' });
+  }
+});
+
+app.get('/api/projects/:slug/runtime', async (req, res) => {
+  try {
+    const dir = path.resolve(WORKSPACE_ROOT, req.params.slug);
+    if (!safePath(WORKSPACE_ROOT, dir)) return res.status(403).send('Forbidden');
+    if (!fs.existsSync(dir)) return res.status(404).json({ error: 'Project not found' });
+    const statePath = path.join(dir, 'pipeline_state.json');
+    const trajectoryPath = path.join(dir, 'trajectory_memory.jsonl');
+    if (!safePath(dir, statePath) || !safePath(dir, trajectoryPath)) return res.status(403).send('Forbidden');
+    if (!fs.existsSync(statePath)) return res.status(409).json({ error: 'Project execution state has not been initialized.' });
+    const state = JSON.parse(await fs.promises.readFile(statePath, 'utf-8'));
+    if (!state || !Number.isInteger(state.current_stage) || state.current_stage < 1 || state.current_stage > 10 || !state.stage_status || typeof state.stage_status !== 'object') {
+      return res.status(422).json({ error: 'Invalid execution state. Check pipeline_state.json.' });
+    }
+    let trajectory = [];
+    try { trajectory = parseTrajectory(await fs.promises.readFile(trajectoryPath, 'utf-8')); }
+    catch (err) { if (err.code !== 'ENOENT') throw err; }
+    res.json(normaliseRuntime(state, trajectory));
+  } catch (err) {
+    res.status(500).json({ error: 'Could not read activity records.' });
+  }
 });
 
 app.post('/api/projects', async (req, res) => {
@@ -561,12 +616,12 @@ app.post('/api/upload-pdfs', (req, res) => {
   pdfUpload.array('files', 10)(req, res, err => {
     if (err) {
       const msg = err.code === 'LIMIT_FILE_SIZE'
-        ? '文件过大（单个 PDF 限 50MB）'
-        : err.message || '文件上传失败';
+        ? 'Each PDF must be 50 MB or smaller.'
+        : err.message || 'File upload failed.';
       return res.status(400).json({ error: msg });
     }
     if (!req.files?.length) {
-      return res.status(400).json({ error: '未收到 PDF 文件（请确认文件格式为 .pdf）' });
+      return res.status(400).json({ error: 'No PDF files received. Select files with a .pdf extension.' });
     }
     try {
       const stateDir = path.join(WORKSPACE_ROOT, '..');
@@ -584,7 +639,7 @@ app.post('/api/upload-pdfs', (req, res) => {
     } catch (e) {
       (req.files || []).forEach(f => { try { fs.unlinkSync(f.path); } catch {} });
       console.error('[upload-pdfs]', e);
-      res.status(500).json({ error: `保存文件失败：${e.message}` });
+      res.status(500).json({ error: 'Could not save the uploaded files.' });
     }
   });
 });
@@ -807,6 +862,10 @@ wss.on('connection', (clientWs) => {
 
 // ─── Start Next.js ────────────────────────────────────────────────────────────
 
+let nextProc = null;
+let shuttingDown = false;
+let nextRestartTimer = null;
+
 function spawnNextJs() {
   const hasBuild = fs.existsSync(path.join(CLIENT_DIR, '.next', 'BUILD_ID'));
   const mode     = hasBuild ? 'start' : 'dev';
@@ -824,15 +883,28 @@ function spawnNextJs() {
     stdio: 'inherit',
     env:   { ...process.env },
   });
-  proc.on('error', err  => console.error('[next] spawn error:', err.message));
-  proc.on('exit',  code => code !== 0 && console.error(`[next] exited with code ${code}`));
-  ['exit', 'SIGINT', 'SIGTERM'].forEach(sig =>
-    process.on(sig, () => { try { proc.kill(); } catch {} })
-  );
+  proc.on('error', err => console.error('[next] spawn error:', err.message));
+  proc.on('exit', code => {
+    if (shuttingDown) return;
+    console.error(`[next] exited unexpectedly (${code ?? 'signal'}); restarting in 2s`);
+    nextRestartTimer = setTimeout(() => { nextProc = spawnNextJs(); }, 2000);
+  });
   return proc;
 }
 
-spawnNextJs();
+nextProc = spawnNextJs();
+
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  if (nextRestartTimer) clearTimeout(nextRestartTimer);
+  console.log(`[server] ${signal} received; closing DeepClaw UI`);
+  try { nextProc?.kill('SIGTERM'); } catch {}
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+}
+
+['SIGINT', 'SIGTERM'].forEach(signal => process.on(signal, () => shutdown(signal)));
 
 server.listen(PORT, '127.0.0.1', () => {
   console.log(`✅ DeepClaw UI: http://127.0.0.1:${PORT}`);

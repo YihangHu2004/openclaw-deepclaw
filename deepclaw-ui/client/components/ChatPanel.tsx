@@ -83,6 +83,7 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
   const [creating, setCreating]       = useState(false);
   const [sendError, setSendError] = useState('');
   const initialSentRef                = useRef(false);
+  const recoverySyncedRef             = useRef(false);
   const bottomRef                     = useRef<HTMLDivElement>(null);
 
   const handleNewMessage = useCallback((msg: ChatMessage) => {
@@ -92,7 +93,7 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
     });
   }, []);
 
-  const { status, streamingText, isGenerating, agentActivity, sendMessage, sendInterrupt } = useGateway({
+  const { status, streamingText, isGenerating, agentActivity, recoveryNeeded, sendMessage, sendInterrupt } = useGateway({
     sessionId,
     sessionKey,
     onMessage: handleNewMessage,
@@ -108,7 +109,7 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
     if (sessionStorage.getItem(`sent-${sessionId}`) === initialMessage) return;
     initialSentRef.current = true;
     void sendMessage(initialMessage).then(ok => {
-      if (!ok) { setSendError('初始消息未获网关确认，草稿已保存。连接恢复后刷新可重试。'); initialSentRef.current = false; return; }
+      if (!ok) { setSendError('The gateway did not confirm your message. Your draft is saved; refresh after reconnecting to retry.'); initialSentRef.current = false; return; }
       sessionStorage.setItem(`sent-${sessionId}`, initialMessage);
       sessionStorage.removeItem(`draft-${sessionId}`);
       setMessages(prev => [...prev, { id: `local-${Date.now()}`, role: 'user', content: [{ type: 'text', text: initialMessage }], timestamp: Date.now() }]);
@@ -124,10 +125,30 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
     let cancelled = false;
     fetchSessionHistory(sessionId)
       .then(data => { if (!cancelled) setMessages(prev => [...data.messages.map(historyToChat), ...prev.filter(m => m.id.startsWith('local-'))]); })
-      .catch(() => { if (!cancelled) setSendError('历史记录读取失败，刷新页面可重试。'); })
+      .catch(() => { if (!cancelled) setSendError('Could not load conversation history. Refresh to retry.'); })
       .finally(() => { if (!cancelled) setHistLoading(false); });
     return () => { cancelled = true; };
   }, [sessionId]);
+
+  // A socket can disappear after the gateway accepted a request but before the
+  // browser received response.completed. Refresh persisted history once the
+  // socket returns, so a completed response is recovered instead of lost.
+  useEffect(() => {
+    if (!recoveryNeeded) { recoverySyncedRef.current = false; return; }
+    if (status !== 'connected' || !sessionId || recoverySyncedRef.current) return;
+    recoverySyncedRef.current = true;
+    fetchSessionHistory(sessionId)
+      .then(data => {
+        setMessages(prev => {
+          const transient = prev.filter(m => m.id.startsWith('local-') || m.id.startsWith('interrupted-'));
+          const recovered = data.messages.map(historyToChat);
+          const known = new Set(recovered.map(m => m.id));
+          return [...recovered, ...transient.filter(m => !known.has(m.id))];
+        });
+        setSendError('Connection restored. Conversation history was refreshed; a partial response is retained if the stream did not finish.');
+      })
+      .catch(() => setSendError('Connection restored, but history could not be refreshed. The partial response is still visible.'));
+  }, [recoveryNeeded, sessionId, status]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -143,7 +164,7 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
         .sort((a, b) => (a.isDirectory === b.isDirectory ? a.name.localeCompare(b.name) : a.isDirectory ? -1 : 1))
         .map(f => `  ${f.isDirectory ? '📁' : '📄'} ${f.name}`)
         .join('\n');
-      const text = `请读取并了解 **${slug}** 项目工作区，汇报当前研究进展。\n\n工作区文件：\n${fileList || '（空目录）'}\n\n请逐一读取关键文件（project.md、plan.md、brief.md、README.md 等 .md 类型文件），然后告诉我：研究背景、当前阶段和最新状态。`;
+      const text = `Review the **${slug}** project workspace and summarize its research progress.\n\nWorkspace files:\n${fileList || '(Empty directory)'}\n\nRead the relevant Markdown files, including project.md, plan.md, brief.md, and README.md. Summarize the research context, current stage, and latest recorded status.`;
       const ok = await sendMessage(text);
       if (!ok) return;
       setMessages(prev => [...prev, {
@@ -174,7 +195,7 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
   }, [slug, onSessionCreated, creating]);
 
   const handleSend = async (text: string) => {
-    if (!await sendMessage(text)) { setSendError('未获网关确认，请检查连接后重试。草稿已保留。'); return false; }
+    if (!await sendMessage(text)) { setSendError('Message not confirmed. Check your connection and retry; your draft is saved.'); return false; }
     setSendError('');
     // Optimistically add user message
     const userMsg: ChatMessage = {
@@ -215,7 +236,7 @@ export default function ChatPanel({ sessionId, sessionKey, slug, initialMessage,
                 <svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden>
                   <path d="M2 2h4l1.5 2H11v7H2V2z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" fill="none"/>
                 </svg>
-                {initSending ? '读取中…' : '读取工作区，了解研究进展'}
+                {initSending ? 'Reading…' : 'Review project progress'}
               </button>
             )}
           </div>

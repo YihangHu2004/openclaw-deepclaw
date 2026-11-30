@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { sendAcknowledged } from './send';
+import { eventMatchesActiveSession } from './session';
 
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -41,11 +42,16 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
   const [streamingText, setStreamingText] = useState('');
   const [isGenerating, setIsGenerating]   = useState(false);
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
+  const [recoveryNeeded, setRecoveryNeeded] = useState(false);
 
   const wsRef            = useRef<WebSocket | null>(null);
   const pendingSend = useRef(false);
   const retryRequest = useRef<{ text: string; key: string; id: string } | null>(null);
   const reconnectRef     = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptRef = useRef(0);
+  const generatingRef      = useRef(false);
+  const streamingTextRef   = useRef('');
+  const onMessageRef       = useRef<UseGatewayOptions['onMessage']>(undefined);
   const mountedRef       = useRef(true);
   const sessionRef       = useRef(sessionId);
   const sessionKeyRef    = useRef(sessionKey);
@@ -55,6 +61,9 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
 
   useEffect(() => { sessionRef.current = sessionId; }, [sessionId]);
   useEffect(() => { sessionKeyRef.current = sessionKey; }, [sessionKey]);
+  useEffect(() => { generatingRef.current = isGenerating; }, [isGenerating]);
+  useEffect(() => { streamingTextRef.current = streamingText; }, [streamingText]);
+  useEffect(() => { onMessageRef.current = onMessage; }, [onMessage]);
   useEffect(() => { mountedRef.current = true; return () => { mountedRef.current = false; }; }, []);
 
   const connect = useCallback(() => {
@@ -76,7 +85,10 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
         const msg = JSON.parse(ev.data);
 
         if (msg.type === 'proxy') {
-          if (msg.event === 'connected') setStatus('connected');
+          if (msg.event === 'connected') {
+            reconnectAttemptRef.current = 0;
+            setStatus('connected');
+          }
           else if (msg.event === 'disconnected' || msg.event === 'error') setStatus('error');
           return;
         }
@@ -89,14 +101,31 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
 
     ws.onclose = () => {
       if (!mountedRef.current) return;
+      const partialText = streamingTextRef.current;
+      if (generatingRef.current) {
+        // Keep any text already received. The gateway may still have completed
+        // the response while the browser socket was unavailable.
+        if (partialText) {
+          onMessageRef.current?.({
+            id: `interrupted-${Date.now()}`,
+            role: 'assistant',
+            content: [{ type: 'text', text: `${partialText}\n\n[Stream interrupted — reconnecting to recover the final response.]` }],
+            timestamp: Date.now(),
+          });
+        }
+        setRecoveryNeeded(true);
+      }
       setStatus('disconnected');
       setIsGenerating(false);
       setAgentActivity(null);
+      setStreamingText('');
       wsRef.current = null;
       if (reconnectRef.current) clearTimeout(reconnectRef.current);
+      const attempt = reconnectAttemptRef.current++;
+      const delay = Math.min(15000, 1000 * (2 ** Math.min(attempt, 4)));
       reconnectRef.current = setTimeout(() => {
         if (mountedRef.current) connectRef.current();
-      }, 3000);
+      }, delay);
     };
   }, []);
 
@@ -108,6 +137,7 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
     payload?: any;
   }) => {
     const { event, payload } = msg;
+    if (!eventMatchesActiveSession(payload, sessionRef.current, sessionKeyRef.current)) return;
 
     // Agent activity events — extract current tool/state label
     if (event === 'agent') {
@@ -151,6 +181,7 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
         setStreamingText('');
         setIsGenerating(false);
         setAgentActivity(null);
+        setRecoveryNeeded(false);
         onMessage?.(chatMsg);
       }
       return;
@@ -168,6 +199,7 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
       setStreamingText('');
       setIsGenerating(false);
       setAgentActivity(null);
+      setRecoveryNeeded(false);
       onMessage?.(chatMsg);
     }
   }, [onMessage]);
@@ -235,7 +267,7 @@ export function useGateway({ sessionId, sessionKey, onMessage }: UseGatewayOptio
     return true;
   }, []);
 
-  return { status, streamingText, isGenerating, agentActivity, sendMessage, sendInterrupt };
+  return { status, streamingText, isGenerating, agentActivity, recoveryNeeded, sendMessage, sendInterrupt };
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

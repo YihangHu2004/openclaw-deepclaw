@@ -48,10 +48,10 @@ function formatTime(ms: number) {
   const d = new Date(ms);
   const now = new Date();
   const diffDays = Math.floor((now.getTime() - d.getTime()) / 86400000);
-  if (diffDays === 0) return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
-  if (diffDays === 1) return '昨天';
-  if (diffDays < 7)   return `${diffDays}天前`;
-  return d.toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
+  if (diffDays === 0) return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays < 7)   return `${diffDays} days ago`;
+  return d.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' });
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -97,15 +97,15 @@ export default function SessionList({ activeSessionId, onSelect }: Props) {
 
       {/* Section label */}
       <div className="px-4 pt-4 pb-1" style={{ fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>
-        会话
+        Sessions
       </div>
 
       {/* Session list */}
       <div className="flex-1 overflow-y-auto dc-scroll-dark">
         {loading ? (
-          <div className="px-4 py-6 text-center" style={{ color: '#475569', fontSize: 13 }}>加载中…</div>
+          <div className="px-4 py-6 text-center" style={{ color: '#475569', fontSize: 13 }}>Loading…</div>
         ) : sessions.length === 0 ? (
-          <div className="px-4 py-6 text-center" style={{ color: '#475569', fontSize: 13 }}>暂无会话</div>
+          <div className="px-4 py-6 text-center" style={{ color: '#475569', fontSize: 13 }}>No sessions yet</div>
         ) : (
           sessions.filter(s => s.id).map((s, i) => {
             const isActive = s.id === activeSessionId;
@@ -158,7 +158,7 @@ export default function SessionList({ activeSessionId, onSelect }: Props) {
         onMouseEnter={e => (e.currentTarget.style.color = '#94a3b8')}
         onMouseLeave={e => (e.currentTarget.style.color = '#64748b')}
       >
-        刷新列表
+        Refresh list
       </button>
     </aside>
   );

@@ -112,7 +112,7 @@ function TreeNode({ name, fullPath, isDir, level, onFile }: NodeProps) {
           ))}
           {children.length === 0 && (
             <div style={{ paddingLeft: (level + 1) * 14 + 8, fontSize: 12, color: '#94a3b8', padding: '4px 0 4px ' + ((level + 1) * 14 + 8) + 'px' }}>
-              (空)
+              (Empty)
             </div>
           )}
         </div>
@@ -137,19 +137,19 @@ function Preview({ filePath }: { filePath: string | null }) {
     setLoading(true);
     fetchFileText(filePath)
       .then(setContent)
-      .catch(() => setContent('（读取失败）'))
+      .catch(() => setContent('Could not load this file.'))
       .finally(() => setLoading(false));
   }, [filePath]);
 
   if (!filePath) return (
     <div className="flex items-center justify-center h-full" style={{ color: '#cbd5e1', fontSize: 13 }}>
-      点击文件预览
+      Select a file to preview
     </div>
   );
 
   if (loading) return (
     <div className="flex items-center justify-center h-full" style={{ color: '#94a3b8', fontSize: 13 }}>
-      加载中…
+      Loading…
     </div>
   );
 
@@ -174,7 +174,7 @@ function Preview({ filePath }: { filePath: string | null }) {
               download={fileName}
               style={{ color: 'var(--dc-teal)', fontSize: 13, marginTop: 8, display: 'inline-block' }}
             >
-              下载文件
+              Download file
             </a>
           </div>
         )}
@@ -255,22 +255,22 @@ export default function FileExplorer() {
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path d="M1 2h4l1.5 2H13v8H1V2z" stroke="#0a7ea4" strokeWidth="1.2" strokeLinejoin="round" fill="none"/>
           </svg>
-          工作区文件
+          Workspace files
         </div>
         <button
           onClick={loadRoots}
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', fontSize: 11 }}
         >
-          刷新
+          Refresh
         </button>
       </div>
 
       {/* Tree */}
       <div className="overflow-y-auto dc-scroll" style={{ flex: previewOpen ? '0 0 40%' : 1 }}>
         {loading ? (
-          <div style={{ padding: '12px 16px', fontSize: 13, color: '#94a3b8' }}>加载中…</div>
+          <div style={{ padding: '12px 16px', fontSize: 13, color: '#94a3b8' }}>Loading…</div>
         ) : roots.length === 0 ? (
-          <div style={{ padding: '12px 16px', fontSize: 13, color: '#94a3b8' }}>暂无文件</div>
+          <div style={{ padding: '12px 16px', fontSize: 13, color: '#94a3b8' }}>No files yet</div>
         ) : (
           roots.map(r => (
             <TreeNode

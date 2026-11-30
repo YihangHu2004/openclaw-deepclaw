@@ -2,6 +2,26 @@
 
 All notable changes to OpenClaw Scientist will be documented here.
 
+## [Unreleased]
+
+### Added
+
+- README hero image, workspace screenshots, pilot hallucination-rate results, and a GitHub social preview image (`docs/assets/`).
+- English project overview, architecture diagrams, contribution guide, security policy, and public roadmap.
+- GitHub Actions verification for pipeline tests, proxy tests, and the production frontend build.
+- DeepClaw UI evidence/runtime views, acknowledged sends, WebSocket reconnection, partial-stream recovery, and global error recovery.
+
+### Changed
+
+- Product naming and package metadata now match `openclaw-deepclaw`.
+- Local UI documentation now consistently uses ports `19000` and `19001`.
+- The proxy server restarts an unexpectedly terminated Next.js child process and shuts down gracefully.
+
+### Security
+
+- Upgraded Next.js and `eslint-config-next` to 16.4.6 to address published Next.js advisories.
+- UI lockfiles are now committed so CI installs reproducible dependency versions with `npm ci`.
+
 ## [0.9.0] - 2026-05-22
 
 ### 新增：套磁（Outreach）完整流水线

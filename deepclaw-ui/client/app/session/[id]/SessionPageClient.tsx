@@ -38,7 +38,7 @@ export default function SessionPageClient() {
           return;
         }
       } catch {
-        if (!cancelled) setLinkError('项目关联暂不可用，正在重试。对话仍保留。');
+        if (!cancelled) setLinkError('Project linking is unavailable. Retrying; your conversation is preserved.');
       }
       if (!cancelled) timer = setTimeout(check, 3000);
     };

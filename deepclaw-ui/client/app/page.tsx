@@ -5,22 +5,14 @@ import { useRouter } from 'next/navigation';
 import LobsterLogo from '@/components/LobsterLogo';
 import LaunchDialog from '@/components/LaunchDialog';
 
-// DeepClaw identity — workflow (even idx) / architecture (odd idx)
-const ACADEMIC_KEYWORDS = [
-  'Literature Scout',          'Quest-driven Workflow',
-  'Hypothesis Formation',      'Long-horizon Planning',
-  'Baseline Reproduction',     'Multi-agent Orchestration',
-  'Experiment Design',         'Git-backed State',
-  'Result Analysis',           'Local-first AI',
-  'Paper Writing',             'Research Memory',
-  'Skill Chaining',            'Autonomous Research',
-];
+const LOGO_LABELS = ['DEEP-CLAW', 'YIHANGHU', 'KAIWENDENG', 'LINYAOXU'];
 
 const PAPER_IDS = ['[arXiv:2512]','[arXiv:2601]','[Doc:241]','[Nature:901]','[IEEE:142]','[ACM:302]','[Science:88]'];
 
 export default function LandingPage() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [activeFeature, setActiveFeature] = useState<string | null>(null);
   const [logoHovered, setLogoHovered] = useState(false);
   const [logoGlitching, setLogoGlitching] = useState(false);
 
@@ -80,8 +72,8 @@ export default function LandingPage() {
     triggerClickRef.current = (mode: number) => {
       const cx = W / 2, cy = H * 0.42 - 12;
 
-      // always: burst academic keywords toward left/right margins
-      const picked = [...ACADEMIC_KEYWORDS].sort(() => 0.5 - Math.random()).slice(0, Math.floor(Math.random() * 3) + 5);
+      // Burst the project and contributor names toward left/right margins.
+      const picked = [...LOGO_LABELS].sort(() => 0.5 - Math.random());
       picked.forEach((word, i) => {
         const side = i % 2 === 0 ? 'right' : 'left';
         const tx = side === 'right'
@@ -370,7 +362,7 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="cursor-custom-active" style={{ height: '100%', background: '#030712', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+    <div className="cursor-custom-active dc-product-landing" style={{ height: '100%', background: '#030712', position: 'relative', overflowX: 'hidden', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
       <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: 1, pointerEvents: 'auto' }} />
 
       <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 0, background: `
@@ -379,26 +371,26 @@ export default function LandingPage() {
         radial-gradient(ellipse 30% 30% at 15% 25%, rgba(99,102,241,0.02) 0%, transparent 50%)` }} />
 
       {/* Header */}
-      <header style={{ position: 'relative', zIndex: 10, padding: '16px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.04)', background: 'rgba(3,7,18,0.78)', backdropFilter: 'blur(20px)', flexShrink: 0 }}>
+      <header className="dc-product-nav" style={{ position: 'relative', zIndex: 10, padding: '16px 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.04)', background: 'rgba(3,7,18,0.78)', backdropFilter: 'blur(20px)', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <LobsterLogo size={24} />
           <span className="dc-text-shimmer" style={{ fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 800, letterSpacing: '0.22em', textTransform: 'uppercase' }}>DeepClaw</span>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button className="dc-glare-btn is-secondary" onClick={() => router.push('/workbench')} style={{ padding: '8px 16px', fontSize: 12, borderRadius: 8 }}>科研工作台 →</button>
-        <button className="dc-glare-btn is-secondary" onClick={() => { showToast('TRANSMITTING // NAVIGATING TO: /PROJECTS'); router.push('/projects'); }} style={{ padding: '8px 16px', fontSize: 12, borderRadius: 8 }}>项目库 //</button>
+          <button className="dc-glare-btn is-secondary" onClick={() => router.push('/workbench')} style={{ padding: '8px 16px', fontSize: 12, borderRadius: 8 }}>Open workspace →</button>
+        <button className="dc-glare-btn is-secondary" onClick={() => { showToast('TRANSMITTING // NAVIGATING TO: /PROJECTS'); router.push('/projects'); }} style={{ padding: '8px 16px', fontSize: 12, borderRadius: 8 }}>Projects</button>
         </div>
       </header>
 
       {/* Hero */}
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 24px 48px', position: 'relative', zIndex: 5, textAlign: 'center' }}>
+      <main className="dc-product-main" style={{ flex: '1 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 24px', position: 'relative', zIndex: 5, textAlign: 'center' }}>
 
         <div
           className="dc-logo-container-outer"
           onMouseEnter={handleLogoEnter}
           onMouseLeave={handleLogoLeave}
           onClick={handleLogoClick}
-          style={{ position: 'relative', marginBottom: 48, transformStyle: 'preserve-3d', perspective: '800px', cursor: 'pointer' }}
+          style={{ position: 'relative', marginBottom: 36, transformStyle: 'preserve-3d', perspective: '800px', cursor: 'pointer' }}
         >
           <div style={{ position: 'absolute', inset: -60, borderRadius: '50%', pointerEvents: 'none',
             background: logoHovered ? 'radial-gradient(circle, rgba(217,70,239,0.18) 0%, rgba(6,182,212,0.04) 50%, transparent 80%)' : 'radial-gradient(circle, rgba(16,185,129,0.12) 0%, rgba(6,182,212,0.05) 50%, transparent 80%)',
@@ -420,28 +412,56 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <h1 className="dc-text-shimmer" style={{ fontFamily: 'var(--font-brand)', fontSize: 'clamp(44px,7.5vw,88px)', fontWeight: 800, letterSpacing: '0.24em', textTransform: 'uppercase', lineHeight: 0.95, margin: '0 0 16px', paddingLeft: '0.24em', cursor: 'pointer' }}>DeepClaw</h1>
+        <h1 className="dc-text-shimmer" style={{ fontFamily: 'var(--font-brand)', fontSize: 'clamp(44px,7.5vw,88px)', fontWeight: 800, letterSpacing: '0.24em', textTransform: 'uppercase', lineHeight: 1.1, margin: '0 0 16px', paddingLeft: '0.24em' }}>DeepClaw</h1>
 
-        <div style={{ fontFamily: 'monospace', fontSize: 'clamp(11px,1.3vw,13px)', letterSpacing: '0.28em', color: '#10b981', marginBottom: 24, opacity: 0.9, fontWeight: 600, textShadow: '0 0 15px rgba(16,185,129,0.4)' }}>深度科研助手</div>
+        <div style={{ fontFamily: 'monospace', fontSize: 'clamp(11px,1.3vw,13px)', letterSpacing: '0.28em', color: '#10b981', marginBottom: 24, opacity: 0.9, fontWeight: 600, textShadow: '0 0 15px rgba(16,185,129,0.4)' }}>EVIDENCE-DRIVEN RESEARCH WORKSPACE</div>
 
         <div style={{ width: 120, height: 1, marginBottom: 28, background: 'linear-gradient(90deg, transparent, rgba(16,185,129,0.6), transparent)' }} />
 
-        <p style={{ maxWidth: 540, fontSize: 'clamp(12px,1.4vw,14px)', lineHeight: 1.9, color: '#94a3b8', fontFamily: 'var(--font-ui)', margin: '0 0 44px', letterSpacing: '0.02em' }}>
-          AI 驱动的全流程科研工作台——文献检索、实验执行、论文写作，一站完成。提出你的研究问题，让 agent 接管剩下的事。
+        <p className="dc-product-description">
+          Explore papers. Trace evidence. Build your next research report.
         </p>
 
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', justifyContent: 'center', zIndex: 10 }}>
           <button className="dc-glare-btn is-primary" onClick={() => setOpen(true)}>
-            <span style={{ position: 'relative', zIndex: 1 }}>开启研究</span>
+            <span style={{ position: 'relative', zIndex: 1 }}>Start a research project</span>
           </button>
           <button className="dc-glare-btn is-secondary" onClick={() => { showToast('TRANSMITTING // NAVIGATING TO: /PROJECTS'); router.push('/projects'); }}>
-            <span style={{ position: 'relative', zIndex: 1 }}>查看项目 →</span>
+            <span style={{ position: 'relative', zIndex: 1 }}>View projects →</span>
           </button>
         </div>
       </main>
+      <section className="dc-product-details" aria-label="Research workflow">
+        <p className="dc-product-section-label">INSIDE THE WORKSPACE</p>
+        <h2>From literature to a clearer direction.</h2>
+        <p className="dc-product-details-intro">Bring your question or papers into a local workspace powered by OpenClaw. Review the evidence and follow your research as it develops.</p>
+        <div className="dc-product-capabilities">
+          {[
+            { number: '01', title: 'Review the literature', description: 'Turn a question into a reading direction.', steps: ['Start with a question or PDF', 'Organize relevant papers', 'Examine methods and findings'], output: 'A focused paper collection' },
+            { number: '02', title: 'Inspect the evidence', description: 'Follow each claim back to its source.', steps: ['Open a recorded claim', 'Compare the source excerpt', 'Review its audit label'], output: 'Evidence you can inspect' },
+            { number: '03', title: 'Track the research', description: 'Keep the next step in sight.', steps: ['Check the current stage', 'Identify missing work', 'Review reports and activity'], output: 'A reviewable project record' },
+          ].map(({ number, title, description, steps, output }) => <button
+            type="button" className={`dc-feature-card ${activeFeature === number ? 'is-active' : ''}`}
+            key={number} aria-expanded={activeFeature === number} aria-controls={`feature-${number}`}
+            onClick={() => setActiveFeature(activeFeature === number ? null : number)}
+          >
+            <span className="dc-feature-meta"><span>{number} / WORKFLOW</span><span className="dc-feature-arrow" aria-hidden="true">↗</span></span>
+            <span className={`dc-feature-art dc-feature-art-${number}`} aria-hidden="true">
+              {number === '01' && <span className="dc-paper-stack">{[0, 1, 2].map(i => <span className="dc-paper" key={i}><span className="dc-paper-mark">⌑</span><i /><i /><i /><span className="dc-paper-tag">SOURCE / PDF</span></span>)}</span>}
+              {number === '02' && <span className="dc-evidence-art"><span className="dc-evidence-node">SOURCE<span className="dc-art-lines"><i /><i /><i /></span></span><span className="dc-evidence-link"><i /><span>↔</span><i /></span><span className="dc-evidence-node">CLAIM<span className="dc-art-lines"><i /><i /><i /></span></span></span>}
+              {number === '03' && <span className="dc-pipeline-art"><span className="dc-pipeline-line" />{['Scope', 'Review', 'Report'].map((label, i) => <span className="dc-pipeline-node" key={label}><span>{i === 0 ? '✓' : i === 1 ? '◉' : '○'}</span><small>{label}</small></span>)}</span>}
+            </span>
+            <span className="dc-feature-copy"><span className="dc-feature-title">{title}</span><span className="dc-feature-description">{description}</span></span>
+            <span className="dc-feature-bottom">
+              <span className="dc-feature-default" aria-hidden={activeFeature === number}>Explore the workflow <span aria-hidden="true">→</span></span>
+              <span id={`feature-${number}`} className="dc-feature-insight" aria-hidden={activeFeature !== number}><span>{steps.join(' → ')}</span><strong>{output}</strong></span>
+            </span>
+          </button>)}
+        </div>
+      </section>
 
       <footer style={{ padding: '14px 32px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderTop: '1px solid rgba(255,255,255,0.03)', background: 'rgba(3,7,18,0.4)', position: 'relative', zIndex: 5 }}>
-        <span style={{ fontSize: 10, fontFamily: 'monospace', color: '#475569', letterSpacing: '0.16em', textTransform: 'uppercase', opacity: 0.8 }}>Powered by OpenClaw · Local Autonomous Core</span>
+        <span style={{ fontSize: 10, fontFamily: 'monospace', color: '#94a3b8', letterSpacing: '0.08em' }}>Powered by OpenClaw · Local workspace · Reviewable evidence</span>
       </footer>
 
       {/* matrix crosshair cursor */}

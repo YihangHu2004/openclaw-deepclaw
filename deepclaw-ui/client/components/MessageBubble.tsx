@@ -160,7 +160,7 @@ function ProseBlock({ block, streaming, onHtmlPreview }: {
                 <rect x="1" y="1" width="8" height="8" rx="1" stroke="currentColor" strokeWidth="1.2"/>
                 <path d="M3 5h4M5 3v4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
               </svg>
-              在预览区渲染
+              Open preview
             </button>
           )}
         </div>
@@ -175,7 +175,7 @@ function ProseBlock({ block, streaming, onHtmlPreview }: {
 
 // ─── Timestamp ────────────────────────────────────────────────────────────────
 function fmtTime(ms: number) {
-  return new Date(ms).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  return new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 }
 
 // Strip gateway sender-metadata prefix injected into user messages:

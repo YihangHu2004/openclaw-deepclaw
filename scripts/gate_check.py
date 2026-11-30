@@ -131,7 +131,7 @@ def gate_1_2(proj_dir: Path, verbose: bool):
     if not has_opposing:
         blockers.append("未搜索异议/挑战文献（建议搜索 'challenges to X' 或 'limitations of X'）")
 
-    return c1 and c2, conditions, blockers
+    return c1 and c2 and has_opposing, conditions, blockers
 
 
 def gate_3(proj_dir: Path, verbose: bool):
@@ -174,7 +174,7 @@ def gate_3(proj_dir: Path, verbose: bool):
     if not c3:
         blockers.append(f"论文库笔记不足（当前 {note_count} 篇，需 ≥5）")
 
-    return c1 and c3, conditions, blockers
+    return c1 and c2 and c3, conditions, blockers
 
 
 def gate_4(proj_dir: Path, verbose: bool):
@@ -260,7 +260,7 @@ def gate_5(proj_dir: Path, verbose: bool):
     if not c4:
         blockers.append(f"EV 引用不足（{ev_refs} 处，研究动机需 ≥2 处）")
 
-    return c1 and c2 and c3, conditions, blockers
+    return c1 and c2 and c3 and c4, conditions, blockers
 
 
 def _extract_section(text: str, header_pat: str) -> str:
@@ -383,6 +383,16 @@ def gate_7(proj_dir: Path, verbose: bool):
     evidence = load_json(proj_dir / "evidence.json")
     items = evidence.get("items", [])
 
+    c0 = len(items) > 0
+    conditions.append({
+        "name": "可审计证据",
+        "required": "≥1 条 EV 记录",
+        "actual": f"{len(items)} 条",
+        "passed": c0,
+    })
+    if not c0:
+        blockers.append("无 EV 记录，无法完成引用忠实度审计")
+
     # All high-confidence EVs must be audited
     high_items = [it for it in items if it.get("confidence") == "high"]
     audited_high = [it for it in high_items if "audit_result" in it]
@@ -431,7 +441,7 @@ def gate_7(proj_dir: Path, verbose: bool):
     )
     total_audited = len(audited_items)
     faith_rate = faithful_count / total_audited if total_audited > 0 else 0.0
-    c4 = total_audited == 0 or faith_rate >= 0.90
+    c4 = total_audited > 0 and faith_rate >= 0.90
     conditions.append({
         "name": "忠实率（faithful + fixed）",
         "required": "≥90%",
@@ -456,7 +466,7 @@ def gate_7(proj_dir: Path, verbose: bool):
     if not has_appendix:
         blockers.append("report.md 中未找到审计附录（应含 '引用忠实度审计' 节）")
 
-    passed = c1 and c2 and c3 and c4 and has_appendix
+    passed = c0 and c1 and c2 and c3 and c4 and has_appendix
     return passed, conditions, blockers
 
 
@@ -543,6 +553,7 @@ def gate_9(proj_dir: Path, verbose: bool):
     if not c1:
         blockers.append("slides/ 目录下无 .pptx 文件")
 
+    c2 = False
     if pptx_files:
         try:
             from pptx import Presentation  # type: ignore
@@ -555,9 +566,10 @@ def gate_9(proj_dir: Path, verbose: bool):
                 blockers.append(f"幻灯片数量不足（{n_slides} 张，需 ≥12）")
         except ImportError:
             conditions.append({"name": "幻灯片数量", "required": "≥12 张",
-                               "actual": "python-pptx 未安装，跳过计数", "passed": True})
+                               "actual": "python-pptx 未安装，无法验证", "passed": False})
+            blockers.append("请安装 python-pptx 后重试")
 
-    return c1, conditions, blockers
+    return c1 and c2, conditions, blockers
 
 
 GATE_FUNCS: dict[str, Callable] = {
@@ -619,7 +631,7 @@ def persist(proj_dir: Path, stage: str, result: dict) -> None:
     }
     if result["passed"]:
         current = int(ps.get("current_stage", stage))
-        if int(stage) >= current:
+        if int(stage) == current:
             ps["current_stage"] = int(stage) + 1
         ps.setdefault("stage_status", {})[stage] = "done"
     else:
@@ -645,6 +657,16 @@ def main() -> None:
     gate_func = GATE_FUNCS.get(args.stage)
     if not gate_func:
         print(f"❌ 不支持的阶段：{args.stage}（支持 1–9）", file=sys.stderr)
+        sys.exit(1)
+
+    state = load_json(proj_dir / "pipeline_state.json")
+    expected_stage = int(state.get("current_stage", 1))
+    requested_stage = int(args.stage)
+    if requested_stage > expected_stage:
+        print(
+            f"❌ 阶段顺序错误：当前应先完成 S{expected_stage}，不能直接验证 S{requested_stage}",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     gate_name = GATE_NAMES.get(args.stage, f"Stage {args.stage} 门")

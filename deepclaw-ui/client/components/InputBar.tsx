@@ -105,10 +105,10 @@ export default function InputBar({ status, disabled, isGenerating = false, agent
   };
 
   const placeholder =
-    isGenerating               ? 'AI 正在工作中…' :
-    status === 'connected'     ? '发消息给 AI agent…  (Enter 发送，Shift+Enter 换行)' :
-    status === 'connecting'    ? '正在连接网关…' :
-    '未连接到网关';
+    isGenerating               ? 'Agent is working…' :
+    status === 'connected'     ? 'Message the research agent…' :
+    status === 'connecting'    ? 'Connecting to gateway…' :
+    'Gateway disconnected';
 
   return (
     <div style={{
@@ -177,7 +177,7 @@ export default function InputBar({ status, disabled, isGenerating = false, agent
               flexShrink: 0, minWidth: 54,
               transition: 'background 150ms',
             }}
-            title="中断 AI (Interrupt)"
+            title="Stop generation"
           >
             {/* ■ stop square */}
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none">

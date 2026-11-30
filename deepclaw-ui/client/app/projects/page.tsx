@@ -35,7 +35,7 @@ export default function ProjectsPage() {
     setLoading(true);
     setError('');
     try { setProjects(await fetchProjects()); }
-    catch { setError('无法加载项目，请检查服务后重试。'); }
+    catch { setError('Could not load projects. Check the local service and try again.'); }
     finally { setLoading(false); }
   }, []);
 
@@ -117,7 +117,7 @@ export default function ProjectsPage() {
               {filtered.length}/{projects.length}
             </span>
           )}
-          <button onClick={load} aria-label="刷新项目" className="dc-btn-ghost" style={{ fontSize: 11 }}>
+          <button onClick={load} aria-label="Refresh projects" className="dc-btn-ghost" style={{ fontSize: 11 }}>
             ↻
           </button>
           <button
@@ -125,7 +125,7 @@ export default function ProjectsPage() {
             className="dc-btn dc-btn-primary"
             style={{ fontSize: 11, padding: '5px 14px' }}
           >
-            + 新研究
+            + New research
           </button>
         </div>
       </header>
@@ -145,7 +145,7 @@ export default function ProjectsPage() {
 
           {/* Search */}
           <div style={{ marginBottom: 24 }}>
-            <SectionLabel>搜索项目</SectionLabel>
+            <SectionLabel>Search projects</SectionLabel>
             <div style={{ position: 'relative' }}>
               <svg style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
                    width="11" height="11" viewBox="0 0 11 11" fill="none">
@@ -155,8 +155,8 @@ export default function ProjectsPage() {
               <input
                 className="dc-input"
                 style={{ paddingLeft: 28, height: 32, fontSize: 11 }}
-                aria-label="搜索项目"
-                placeholder="搜索…"
+                aria-label="Search projects"
+                placeholder="Search by title or topic…"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
               />
@@ -165,11 +165,11 @@ export default function ProjectsPage() {
 
           {/* Status filter */}
           <div style={{ marginBottom: 24 }}>
-            <SectionLabel>研究状态</SectionLabel>
+            <SectionLabel>Project status</SectionLabel>
             {([
-              ['all',      '全部'],
-              ['inprogress', '进行中'],
-              ['done',     '已完成'],
+              ['all',      'All'],
+              ['inprogress', 'In progress'],
+              ['done',     'Completed'],
             ] as [StatusFilter, string][]).map(([s, label]) => (
               <button
                 key={s}
@@ -198,14 +198,14 @@ export default function ProjectsPage() {
               className="dc-sidebar-filter"
               style={{ color: 'var(--cm-emerald)', opacity: 0.8 }}
             >
-              + 新研究
+              + New research
             </button>
           </div>
         </aside>
 
         {/* Project list */}
         <main className="flex-1 overflow-y-auto dc-scroll" style={{ padding: '12px 16px' }}>
-          {error ? <div role="alert" className="dc-error">{error}<button className="dc-btn-ghost" onClick={load}>重试</button></div> : loading ? (
+          {error ? <div role="alert" className="dc-error">{error}<button className="dc-btn-ghost" onClick={load}>Retry</button></div> : loading ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="card-enter" style={{
@@ -241,7 +241,7 @@ export default function ProjectsPage() {
                 fontFamily: 'var(--font-mono)', letterSpacing: '0.08em',
                 textTransform: 'uppercase', textAlign: 'center',
               }}>
-                {query || statusFilter !== 'all' ? '没有符合当前筛选的项目' : '还没有研究项目'}
+                {query || statusFilter !== 'all' ? 'No projects match your filters.' : 'No research projects yet.'}
               </div>
               {!query && (
                 <button onClick={() => setDialogOpen(true)} className="dc-btn dc-btn-primary" style={{ fontSize: 11 }}>

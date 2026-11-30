@@ -19,7 +19,7 @@ export default function ProjectCard({ project, index, onClick, onDelete }: Props
     if (!onDelete || busy.current) return;
     busy.current = true; setDeleting(true); setError('');
     try { await onDelete(project.slug); }
-    catch { setError('删除未完成，请重试。'); }
+    catch { setError('Could not delete the project. Try again.'); }
     finally { busy.current = false; setDeleting(false); }
   };
   return <article className="dc-project-row">
@@ -31,16 +31,16 @@ export default function ProjectCard({ project, index, onClick, onDelete }: Props
         <span className="dc-project-row-tags">{project.tags.slice(0, 4).join(' · ')}</span>
       </span>
       <span className="dc-project-row-meta">
-        <span>{project.status === 'unknown' ? '阶段待确认' : project.status}</span>
-        <span>{project.sessionKey ? '会话已关联' : '未关联会话'}</span>
-        <time>{project.updatedAt ? new Date(project.updatedAt).toLocaleDateString('zh-CN') : '暂无更新时间'}</time>
+        <span>{project.status === 'unknown' ? 'Stage not recorded' : project.status}</span>
+        <span>{project.sessionKey ? 'Session linked' : 'No linked session'}</span>
+        <time>{project.updatedAt ? new Date(project.updatedAt).toLocaleDateString('en-US') : 'No activity recorded'}</time>
       </span>
     </button>
-    {onDelete && !confirming && <button className="dc-btn-ghost dc-project-delete" onClick={() => setConfirming(true)} aria-label={`删除项目 ${project.slug}`}>删除</button>}
+    {onDelete && !confirming && <button className="dc-btn-ghost dc-project-delete" onClick={() => setConfirming(true)} aria-label={`Delete project ${project.slug}`}>Delete</button>}
     {confirming && <div className="dc-project-confirm">
-      <span>删除「{project.slug}」及其工作区文件？此操作无法撤销。</span>
-      <button className="dc-btn-ghost" onClick={() => setConfirming(false)} disabled={deleting}>取消</button>
-      <button className="dc-btn-ghost" onClick={remove} disabled={deleting}>{deleting ? '删除中…' : '确认删除'}</button>
+      <span>Delete “{project.slug}” and its workspace files? This cannot be undone.</span>
+      <button className="dc-btn-ghost" onClick={() => setConfirming(false)} disabled={deleting}>Cancel</button>
+      <button className="dc-btn-ghost" onClick={remove} disabled={deleting}>{deleting ? 'Deleting…' : 'Delete permanently'}</button>
     </div>}
     {error && <p role="alert" className="dc-error">{error}</p>}
   </article>;
